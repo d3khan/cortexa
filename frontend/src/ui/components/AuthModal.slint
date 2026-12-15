@@ -1,0 +1,130 @@
+import { LineEdit } from "std-widgets.slint";
+
+export component AuthModal inherits Rectangle {
+    in-out property <string> email: "";
+    in-out property <string> password: "";
+    in property <bool> isDarkMode: false;
+    in property <string> currentView: "login";
+    callback login(string, string);
+    callback register(string, string);
+    callback toggleView(string);
+
+    background: rgba(0, 0, 0, 0.5);
+
+    Rectangle {
+        x: (parent.width - 350px) / 2;
+        y: (parent.height - 400px) / 2;
+        width: 350px;
+        height: 400px;
+        background: root.isDarkMode ? #2A2A2A : #FFFFFF;
+        border-radius: 8px;
+
+        Text {
+            x: 20px;
+            y: 20px;
+            color: root.isDarkMode ? #FFFFFF : #2C3E50;
+            text: root.currentView == "login" ? "Sign In" : "Create Account";
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        Text {
+            x: 20px;
+            y: 55px;
+            color: root.isDarkMode ? #4A4A4A : #6C757D;
+            text: root.currentView == "login" ? "Welcome back" : "Join Cortexa today";
+            font-size: 14px;
+        }
+
+        LineEdit {
+            x: 20px;
+            y: 95px;
+            width: 310px;
+            height: 36px;
+            text: root.email;
+            placeholder-text: "Email";
+            edited(text) => {
+                root.email = text;
+            }
+        }
+
+        LineEdit {
+            x: 20px;
+            y: 140px;
+            width: 310px;
+            height: 36px;
+            text: root.password;
+            placeholder-text: "Password";
+            input-type: InputType.password;
+            edited(text) => {
+                root.password = text;
+            }
+        }
+
+        TouchArea {
+            x: 20px;
+            y: 190px;
+            width: 310px;
+            height: 36px;
+            clicked => {
+                if root.currentView == "login" {
+                    root.login(root.email, root.password);
+                } else {
+                    root.register(root.email, root.password);
+                }
+            }
+
+            Rectangle {
+                background: #D4AF37;
+                border-radius: 4px;
+            }
+
+            Text {
+                x: 10px;
+                y: 8px;
+                color: #FFFFFF;
+                text: root.currentView == "login" ? "Sign In" : "Create Account";
+                font-size: 14px;
+            }
+        }
+
+        TouchArea {
+            x: 20px;
+            y: 235px;
+            width: 310px;
+            height: 36px;
+            clicked => {
+                if root.currentView == "login" {
+                    root.toggleView("register");
+                } else {
+                    root.toggleView("login");
+                }
+            }
+
+            Rectangle {
+                background: #F8F9FA;
+                border-color: #DEE2E6;
+                border-width: 1px;
+                border-radius: 4px;
+            }
+
+            Text {
+                x: 10px;
+                y: 8px;
+                color: root.isDarkMode ? #FFFFFF : #2C3E50;
+                text: root.currentView == "login" ? "Create Account" : "Sign In";
+                font-size: 14px;
+            }
+        }
+
+        Text {
+            x: 20px;
+            y: 285px;
+            width: 310px;
+            height: 36px;
+            color: root.isDarkMode ? #4A4A4A : #6C757D;
+            text: root.currentView == "login" ? "Don't have an account? Sign Up" : "Already have an account? Sign In";
+            font-size: 12px;
+        }
+    }
+}

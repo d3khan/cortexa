@@ -1,0 +1,480 @@
+export component ChatWindow inherits Window {
+    title: "Cortexa - AI Chatbot";
+    preferred-width: 800px;
+    preferred-height: 600px;
+    min-width: 600px;
+    min-height: 500px;
+
+    // Callbacks to Rust
+    callback login(string, string) -> string;
+    callback register(string, string) -> string;
+    callback sendMessage(string, string) -> string;
+    callback initializePayment() -> string;
+
+    // Properties
+    property <string> apiUrl: "http://localhost:8080";
+    property <string> token: "";
+    property <string> userEmail: "";
+    property <bool> isAuthenticated: false;
+    property <bool> isPremium: false;
+    property <int> dailyUploads: 0;
+    property <int> dailyLimit: 3;
+    property <bool> showLimitModal: false;
+    property <string> limitMessage: "";
+    property <string> checkoutUrl: "";
+    property <bool> showLogin: false;
+    property <string> inputText: "";
+    property <string> imageFilePath: "";
+    property <string> chatDisplay: "";
+    property <string> email: "";
+    property <string> password: "";
+    property <bool> isDarkMode: false;
+    property <int> guestMessageCount: 0;
+    property <bool> guestLimitReached: false;
+
+    // Color properties based on theme
+    property <color> bgColor: root.isDarkMode ? #1A1A1A : #F5F5F0;
+    property <color> textColor: root.isDarkMode ? #FFFFFF : #2C3E50;
+    property <color> accentColor: #D4AF37;
+    property <color> cardColor: root.isDarkMode ? #2A2A2A : #FFFFFF;
+    property <color> secondaryColor: root.isDarkMode ? #4A4A4A : #BDC3C7;
+
+    // Root container fills window
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: root.bgColor;
+
+        // Status bar (top)
+        Rectangle {
+            y: 0px;
+            width: parent.width;
+            height: 40px;
+            background: root.cardColor;
+
+            // Theme toggle
+            TouchArea {
+                x: 10px;
+                y: 5px;
+                width: 30px;
+                height: 30px;
+                clicked => {
+                    root.isDarkMode = !root.isDarkMode;
+                }
+
+                Rectangle {
+                    background: root.accentColor;
+                    border-radius: 15px;
+                }
+
+                Text {
+                    x: 8px;
+                    y: 5px;
+                    color: #FFFFFF;
+                    text: root.isDarkMode ? "☀" : "☾";
+                    font-size: 14px;
+                }
+            }
+
+            Text {
+                x: 50px;
+                y: 10px;
+                color: root.textColor;
+                text: root.isPremium ? "Premium User" : (root.guestLimitReached ? "Guest (Limit Reached)" : "Guest User");
+                font-size: 14px;
+            }
+
+            Text {
+                x: 250px;
+                y: 10px;
+                color: root.secondaryColor;
+                text: "Uploads: " + root.dailyUploads + " / " + root.dailyLimit;
+                font-size: 14px;
+            }
+
+            // Login/Register button
+            TouchArea {
+                x: parent.width - 120px;
+                y: 5px;
+                width: 110px;
+                height: 30px;
+                clicked => {
+                    let success = root.login(root.email, root.password);
+                    if success == "true" {
+                        root.showLogin = false;
+                        root.isAuthenticated = true;
+                    }
+                }
+
+                Rectangle {
+                    background: root.accentColor;
+                    border-radius: 4px;
+                }
+
+                Text {
+                    x: 10px;
+                    y: 8px;
+                    color: #FFFFFF;
+                    text: root.isAuthenticated ? "Upgrade" : "Login / Register";
+                    font-size: 12px;
+                }
+            }
+        }
+
+        // Login overlay
+        Rectangle {
+            visible: root.showLogin && !root.isAuthenticated;
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            background: rgba(0, 0, 0, 0.5);
+
+            Rectangle {
+                x: (parent.width - 350px) / 2;
+                y: (parent.height - 300px) / 2;
+                width: 350px;
+                height: 300px;
+                background: root.cardColor;
+                border-radius: 8px;
+
+                Text {
+                    x: 20px;
+                    y: 20px;
+                    color: root.textColor;
+                    text: "Login / Register";
+                    font-size: 24px;
+                    font-weight: 700;
+                }
+
+                Text {
+                    x: 20px;
+                    y: 55px;
+                    color: root.secondaryColor;
+                    text: "Sign in to continue";
+                    font-size: 14px;
+                }
+
+                Text {
+                    x: 20px;
+                    y: 95px;
+                    width: 310px;
+                    height: 36px;
+                    color: root.textColor;
+                    text: email;
+                    font-size: 14px;
+                }
+
+                Text {
+                    x: 20px;
+                    y: 140px;
+                    width: 310px;
+                    height: 36px;
+                    color: root.textColor;
+                    text: password;
+                    font-size: 14px;
+                }
+
+                TouchArea {
+                    x: 20px;
+                    y: 190px;
+                    width: 310px;
+                    height: 36px;
+                    clicked => {
+                        let success = root.login(email, password);
+                        if success == "true" {
+                            root.showLogin = false;
+                            root.isAuthenticated = true;
+                        }
+                    }
+
+                    Rectangle {
+                        background: root.accentColor;
+                        border-radius: 4px;
+                    }
+
+                    Text {
+                        x: 10px;
+                        y: 8px;
+                        color: #FFFFFF;
+                        text: "Login";
+                        font-size: 14px;
+                    }
+                }
+
+                TouchArea {
+                    x: 20px;
+                    y: 235px;
+                    width: 310px;
+                    height: 36px;
+                    clicked => {
+                        let success = root.register(email, password);
+                        if success == "true" {
+                            root.showLogin = false;
+                            root.isAuthenticated = true;
+                        }
+                    }
+
+                    Rectangle {
+                        background: #F8F9FA;
+                        border-color: #DEE2E6;
+                        border-width: 1px;
+                        border-radius: 4px;
+                    }
+
+                    Text {
+                        x: 10px;
+                        y: 8px;
+                        color: root.textColor;
+                        text: "Register";
+                        font-size: 14px;
+                    }
+                }
+            }
+        }
+
+        // Main chat UI
+        Rectangle {
+            visible: root.isAuthenticated;
+            width: parent.width;
+            height: parent.height;
+            background: root.bgColor;
+
+            // Chat display area
+            Text {
+                x: 10px;
+                y: 50px;
+                width: parent.width - 20px;
+                height: parent.height - 150px;
+                color: root.textColor;
+                text: root.chatDisplay;
+                font-size: 14px;
+            }
+
+            // Input area (fixed height at bottom)
+            Rectangle {
+                y: parent.height - 100px;
+                width: parent.width;
+                height: 100px;
+                background: root.cardColor;
+
+                // Input text area
+                Text {
+                    x: 10px;
+                    y: 10px;
+                    width: parent.width - 220px;
+                    height: 36px;
+                    color: root.textColor;
+                    text: root.guestLimitReached ? "Guest message limit reached (20/20). Register to continue." : root.inputText;
+                    font-size: 14px;
+                }
+
+                // Upload Image button
+                TouchArea {
+                    x: parent.width - 205px;
+                    y: 10px;
+                    width: 100px;
+                    height: 36px;
+                    clicked => {
+                        if root.guestLimitReached { return; }
+                    }
+
+                    Rectangle {
+                        background: root.secondaryColor;
+                        border-radius: 4px;
+                    }
+
+                    Text {
+                        x: 10px;
+                        y: 8px;
+                        color: root.textColor;
+                        text: root.guestLimitReached ? "Locked" : "Upload Image";
+                        font-size: 12px;
+                    }
+                }
+
+                // Send button
+                TouchArea {
+                    x: parent.width - 100px;
+                    y: 10px;
+                    width: 90px;
+                    height: 36px;
+                    clicked => {
+                        if root.guestLimitReached { return; }
+                        if root.inputText == "" { return; }
+                        let response = root.sendMessage(root.inputText, root.imageFilePath);
+                        if response != "" && response != "ERROR" && response != "DAILY_LIMIT_REACHED" && response != "GUEST_LIMIT_REACHED" {
+                            root.chatDisplay = root.chatDisplay + "\nYou: " + root.inputText + "\nAI: " + response;
+                        }
+                        root.inputText = "";
+                        root.imageFilePath = "";
+                    };
+
+                    Rectangle {
+                        background: root.accentColor;
+                        border-radius: 4px;
+                    }
+
+                    Text {
+                        x: 10px;
+                        y: 8px;
+                        color: #FFFFFF;
+                        text: root.guestLimitReached ? "Locked" : "Send";
+                        font-size: 12px;
+                    }
+                }
+
+                // Image path label
+                Text {
+                    x: 10px;
+                    y: 55px;
+                    width: parent.width - 220px;
+                    height: 24px;
+                    color: root.secondaryColor;
+                    text: root.imageFilePath;
+                    font-size: 12px;
+                }
+
+                // Guest limit notice
+                Text {
+                    x: 10px;
+                    y: 80px;
+                    width: parent.width - 20px;
+                    height: 20px;
+                    color: root.accentColor;
+                    text: root.guestLimitReached ? "⚠ Guest limit reached (20/20). Register to save your chat history." : "Messages: " + root.guestMessageCount + " / 20";
+                    font-size: 12px;
+                }
+            }
+        }
+
+        // Daily limit modal
+        Rectangle {
+            visible: root.showLimitModal;
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            background: rgba(0, 0, 0, 0.5);
+
+            Rectangle {
+                x: (parent.width - 400px) / 2;
+                y: (parent.height - 250px) / 2;
+                width: 400px;
+                height: 250px;
+                background: root.cardColor;
+                border-radius: 8px;
+
+                Text {
+                    x: 20px;
+                    y: 20px;
+                    width: 360px;
+                    height: 60px;
+                    color: root.textColor;
+                    text: "Daily Limit Reached";
+                    font-size: 24px;
+                    font-weight: 700;
+                }
+
+                Text {
+                    x: 20px;
+                    y: 80px;
+                    width: 360px;
+                    height: 60px;
+                    color: root.secondaryColor;
+                    text: root.limitMessage;
+                    font-size: 16px;
+                }
+
+                TouchArea {
+                    x: 100px;
+                    y: 170px;
+                    width: 200px;
+                    height: 40px;
+                    clicked => {
+                        let url = root.initializePayment();
+                        if url != "" {
+                            // URL opened by Rust via opener
+                        }
+                    }
+
+                    Rectangle {
+                        background: root.accentColor;
+                        border-radius: 4px;
+                    }
+
+                    Text {
+                        x: 10px;
+                        y: 8px;
+                        color: #FFFFFF;
+                        text: "Upgrade to Premium";
+                        font-size: 14px;
+                    }
+                }
+            }
+        }
+
+        // Guest limit modal
+        Rectangle {
+            visible: root.guestLimitReached && !root.isAuthenticated;
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            background: rgba(0, 0, 0, 0.5);
+
+            Rectangle {
+                x: (parent.width - 400px) / 2;
+                y: (parent.height - 250px) / 2;
+                width: 400px;
+                height: 250px;
+                background: root.cardColor;
+                border-radius: 8px;
+
+                Text {
+                    x: 20px;
+                    y: 20px;
+                    width: 360px;
+                    height: 60px;
+                    color: root.textColor;
+                    text: "Guest Limit Reached";
+                    font-size: 24px;
+                    font-weight: 700;
+                }
+
+                Text {
+                    x: 20px;
+                    y: 80px;
+                    width: 360px;
+                    height: 60px;
+                    color: root.secondaryColor;
+                    text: "You've sent 20 guest messages. Register to save your chat history and continue.";
+                    font-size: 16px;
+                }
+
+                TouchArea {
+                    x: 100px;
+                    y: 170px;
+                    width: 200px;
+                    height: 40px;
+                    clicked => {
+                        root.showLogin = true;
+                    }
+
+                    Rectangle {
+                        background: root.accentColor;
+                        border-radius: 4px;
+                    }
+
+                    Text {
+                        x: 10px;
+                        y: 8px;
+                        color: #FFFFFF;
+                        text: "Register to Continue";
+                        font-size: 14px;
+                    }
+                }
+            }
+        }
+    }
+}

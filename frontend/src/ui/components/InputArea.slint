@@ -1,0 +1,96 @@
+import { LineEdit } from "std-widgets.slint";
+
+export component InputArea inherits Rectangle {
+    in-out property <string> inputText: "";
+    in property <string> imageFilePath: "";
+    in property <bool> guestLimitReached: false;
+    in property <int> guestMessageCount: 0;
+    in property <bool> isDarkMode: false;
+    callback sendMessage(string, string);
+    callback onUploadImage;
+
+    background: root.isDarkMode ? #1A1A1A : #FFFFFF;
+
+    LineEdit {
+        x: 10px;
+        y: 10px;
+        width: parent.width - 220px;
+        height: 36px;
+        text: root.inputText;
+        read-only: root.guestLimitReached;
+        placeholder-text: root.guestLimitReached ? "Guest message limit reached (20/20). Register to continue." : "Type a message...";
+        edited(text) => {
+            root.inputText = text;
+        }
+    }
+
+    TouchArea {
+        x: parent.width - 205px;
+        y: 10px;
+        width: 100px;
+        height: 36px;
+        clicked => {
+            if !root.guestLimitReached {
+                root.onUploadImage();
+            }
+        }
+
+        Rectangle {
+            background: root.isDarkMode ? #4A4A4A : #BDC3C7;
+            border-radius: 4px;
+        }
+
+        Text {
+            x: 10px;
+            y: 8px;
+            color: root.isDarkMode ? #FFFFFF : #2C3E50;
+            text: root.guestLimitReached ? "Locked" : "Upload Image";
+            font-size: 12px;
+        }
+    }
+
+    TouchArea {
+        x: parent.width - 100px;
+        y: 10px;
+        width: 90px;
+        height: 36px;
+        clicked => {
+            if !root.guestLimitReached && root.inputText != "" {
+                root.sendMessage(root.inputText, root.imageFilePath);
+            }
+        }
+
+        Rectangle {
+            background: #D4AF37;
+            border-radius: 4px;
+        }
+
+        Text {
+            x: 10px;
+            y: 8px;
+            color: #FFFFFF;
+            text: root.guestLimitReached ? "Locked" : "Send";
+            font-size: 12px;
+        }
+    }
+
+    Text {
+        x: 10px;
+        y: 55px;
+        width: parent.width - 220px;
+        height: 24px;
+        color: root.isDarkMode ? #4A4A4A : #6C757D;
+        text: root.imageFilePath;
+        font-size: 12px;
+    }
+
+    Text {
+        x: 10px;
+        y: 80px;
+        width: parent.width - 20px;
+        height: 20px;
+        color: #D4AF37;
+        text: root.guestLimitReached ? "⚠ Guest limit reached (20/20). Register to save your chat history." : "Guest messages: " + root.guestMessageCount + " / 20";
+        font-size: 12px;
+    }
+}

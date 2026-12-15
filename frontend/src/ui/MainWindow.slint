@@ -1,0 +1,250 @@
+import { StatusBar } from "./components/StatusBar.slint";
+import { ChatArea } from "./components/ChatArea.slint";
+import { InputArea } from "./components/InputArea.slint";
+import { AuthModal } from "./components/AuthModal.slint";
+import { LimitModal } from "./components/LimitModal.slint";
+
+export component MainWindow inherits Window {
+    title: "Cortexa - AI Chatbot";
+    preferred-width: 800px;
+    preferred-height: 600px;
+    min-width: 600px;
+    min-height: 500px;
+
+    callback login(string, string) -> string;
+    callback register(string, string) -> string;
+    callback sendMessage(string, string) -> string;
+    callback initializePayment() -> string;
+    callback toggleTheme() -> string;
+    callback toggleAuthView(string) -> string;
+
+    property <string> apiUrl: "http://localhost:8080";
+    property <string> token: "";
+    property <string> userEmail: "";
+    property <bool> isAuthenticated: false;
+    property <bool> isPremium: false;
+    property <int> dailyUploads: 0;
+    property <int> dailyLimit: 3;
+    property <bool> showLimitModal: false;
+    property <string> limitMessage: "";
+    property <string> checkoutUrl: "";
+    property <bool> showLogin: false;
+    property <string> inputText: "";
+    property <string> imageFilePath: "";
+    property <string> chatDisplay: "Welcome, Guest! How can I help you today?";
+    property <string> email: "";
+    property <string> password: "";
+    property <bool> isDarkMode: false;
+    property <int> guestMessageCount: 0;
+    property <bool> guestLimitReached: false;
+    property <string> currentView: "login";
+
+    property <color> bgColor: root.isDarkMode ? #121212 : #FAFAFA;
+    property <color> textColor: root.isDarkMode ? #FFFFFF : #2C3E50;
+    property <color> cardColor: root.isDarkMode ? #2A2A2A : #FFFFFF;
+    property <color> secondaryColor: root.isDarkMode ? #4A4A4A : #6C757D;
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: root.bgColor;
+
+        StatusBar {
+            y: 0px;
+            width: parent.width;
+            height: 40px;
+            isDarkMode: root.isDarkMode;
+            isAuthenticated: root.isAuthenticated;
+            isPremium: root.isPremium;
+            userEmail: root.userEmail;
+            toggleTheme => {
+                let mode = root.toggleTheme();
+                root.isDarkMode = mode == "dark";
+            }
+            primaryAction => {
+                if root.isAuthenticated {
+                    let _url = root.initializePayment();
+                } else {
+                    root.showLogin = true;
+                    root.currentView = "login";
+                }
+            }
+        }
+
+        // Main chat content (always visible, including guest mode)
+        Rectangle {
+            y: 40px;
+            width: parent.width;
+            height: parent.height - 40px;
+            background: root.bgColor;
+
+            ChatArea {
+                y: 0px;
+                width: parent.width;
+                height: parent.height - 100px;
+                chatDisplay: root.chatDisplay;
+                isDarkMode: root.isDarkMode;
+            }
+
+            InputArea {
+                y: parent.height - 100px;
+                width: parent.width;
+                height: 100px;
+                inputText: root.inputText;
+                imageFilePath: root.imageFilePath;
+                guestLimitReached: root.guestLimitReached && !root.isAuthenticated;
+                guestMessageCount: root.guestMessageCount;
+                isDarkMode: root.isDarkMode;
+                onUploadImage => {}
+                sendMessage(text, imagePath) => {
+                    if root.guestLimitReached && !root.isAuthenticated {
+                        return;
+                    }
+                    let response = root.sendMessage(text, imagePath);
+                    if response == "GUEST_LIMIT_REACHED" {
+                        root.guestLimitReached = true;
+                    } else if response == "DAILY_LIMIT_REACHED" {
+                        root.limitMessage = "Daily upload limit reached. Upgrade to Premium for 15 uploads/day.";
+                        root.showLimitModal = true;
+                    } else if response != "" && response != "ERROR" {
+                        root.chatDisplay = root.chatDisplay + "\n\nYou: " + text + "\nAI: " + response;
+                        if !root.isAuthenticated {
+                            root.guestMessageCount = root.guestMessageCount + 1;
+                            if root.guestMessageCount >= 20 {
+                                root.guestLimitReached = true;
+                            }
+                        }
+                    }
+                    root.inputText = "";
+                    root.imageFilePath = "";
+                }
+            }
+        }
+
+        // Guest limit modal
+        Rectangle {
+            visible: root.guestLimitReached && !root.isAuthenticated;
+            x: 0px;
+            y: 40px;
+            width: parent.width;
+            height: parent.height - 40px;
+            background: rgba(0, 0, 0, 0.5);
+
+            Rectangle {
+                x: (parent.width - 400px) / 2;
+                y: (parent.height - 250px) / 2;
+                width: 400px;
+                height: 250px;
+                background: root.cardColor;
+                border-radius: 8px;
+
+                Text {
+                    x: 20px;
+                    y: 20px;
+                    width: 360px;
+                    height: 60px;
+                    color: root.textColor;
+                    text: "Guest Limit Reached";
+                    font-size: 24px;
+                    font-weight: 700;
+                }
+
+                Text {
+                    x: 20px;
+                    y: 80px;
+                    width: 360px;
+                    height: 60px;
+                    color: root.secondaryColor;
+                    text: "You've sent 20 guest messages. Register to save your chat history and continue.";
+                    font-size: 16px;
+                }
+
+                TouchArea {
+                    x: 100px;
+                    y: 170px;
+                    width: 200px;
+                    height: 40px;
+                    clicked => {
+                        root.showLogin = true;
+                        root.currentView = "register";
+                    }
+
+                    Rectangle {
+                        background: #D4AF37;
+                        border-radius: 4px;
+                    }
+
+                    Text {
+                        x: 10px;
+                        y: 8px;
+                        color: #FFFFFF;
+                        text: "Register to Continue";
+                        font-size: 14px;
+                    }
+                }
+            }
+        }
+
+        // Authentication modal
+        Rectangle {
+            visible: root.showLogin && !root.isAuthenticated;
+            x: 0px;
+            y: 40px;
+            width: parent.width;
+            height: parent.height - 40px;
+
+            AuthModal {
+                width: parent.width;
+                height: parent.height;
+                email: root.email;
+                password: root.password;
+                isDarkMode: root.isDarkMode;
+                currentView: root.currentView;
+                login(email, password) => {
+                    let success = root.login(email, password);
+                    if success == "true" {
+                        root.isAuthenticated = true;
+                        root.userEmail = email;
+                        root.showLogin = false;
+                        root.guestLimitReached = false;
+                        root.chatDisplay = "Welcome, " + email + "! How can I help you today?";
+                    }
+                }
+                register(email, password) => {
+                    let success = root.register(email, password);
+                    if success == "true" {
+                        root.isAuthenticated = true;
+                        root.userEmail = email;
+                        root.showLogin = false;
+                        root.guestLimitReached = false;
+                        root.chatDisplay = "Welcome, " + email + "! How can I help you today?";
+                    }
+                }
+                toggleView(view) => {
+                    let _ = root.toggleAuthView(view);
+                    root.currentView = view;
+                }
+            }
+        }
+
+        // Daily limit modal
+        Rectangle {
+            visible: root.showLimitModal;
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+
+            LimitModal {
+                width: parent.width;
+                height: parent.height;
+                limitMessage: root.limitMessage;
+                isDarkMode: root.isDarkMode;
+                initializePayment => {
+                    let _url = root.initializePayment();
+                    root.showLimitModal = false;
+                }
+            }
+        }
+    }
+}

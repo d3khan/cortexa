@@ -1,0 +1,60 @@
+export component StatusBar inherits Rectangle {
+    in property <bool> isDarkMode: false;
+    in property <bool> isAuthenticated: false;
+    in property <bool> isPremium: false;
+    in property <string> userEmail: "";
+    callback toggleTheme;
+    callback primaryAction;
+
+    background: root.isDarkMode ? #121212 : #FAFAFA;
+
+    TouchArea {
+        x: 10px;
+        y: 5px;
+        width: 30px;
+        height: 30px;
+        clicked => root.toggleTheme();
+
+        Rectangle {
+            background: #D4AF37;
+            border-radius: 15px;
+        }
+
+        Text {
+            x: 8px;
+            y: 5px;
+            color: #FFFFFF;
+            text: root.isDarkMode ? "☀" : "☾";
+            font-size: 14px;
+        }
+    }
+
+    Text {
+        x: 50px;
+        y: 10px;
+        color: root.isDarkMode ? #FFFFFF : #2C3E50;
+        text: root.isPremium ? "Premium User" : (root.isAuthenticated ? "Authenticated User" : "Guest User");
+        font-size: 14px;
+    }
+
+    TouchArea {
+        x: parent.width - 120px;
+        y: 5px;
+        width: 110px;
+        height: 30px;
+        clicked => root.primaryAction();
+
+        Rectangle {
+            background: #D4AF37;
+            border-radius: 4px;
+        }
+
+        Text {
+            x: 10px;
+            y: 8px;
+            color: #FFFFFF;
+            text: root.isAuthenticated ? "Upgrade" : "Sign In";
+            font-size: 12px;
+        }
+    }
+}

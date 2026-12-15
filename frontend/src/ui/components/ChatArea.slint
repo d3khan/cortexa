@@ -1,0 +1,17 @@
+export component ChatArea inherits Rectangle {
+    in property <string> chatDisplay: "";
+    in property <bool> isDarkMode: false;
+
+    background: root.isDarkMode ? #121212 : #FAFAFA;
+
+    Text {
+        x: 10px;
+        y: 10px;
+        width: parent.width - 20px;
+        height: parent.height - 20px;
+        color: root.isDarkMode ? #FFFFFF : #2C3E50;
+        text: root.chatDisplay;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+}
