@@ -6,53 +6,49 @@ export component StatusBar inherits Rectangle {
     callback toggleTheme;
     callback primaryAction;
 
-    background: root.isDarkMode ? #121212 : #FAFAFA;
-
-    TouchArea {
-        x: 10px;
-        y: 5px;
-        width: 30px;
-        height: 30px;
-        clicked => root.toggleTheme();
-
-        Rectangle {
-            background: #D4AF37;
-            border-radius: 15px;
-        }
-
-        Text {
-            x: 8px;
-            y: 5px;
-            color: #FFFFFF;
-            text: root.isDarkMode ? "☀" : "☾";
-            font-size: 14px;
-        }
-    }
+    background: root.isDarkMode ? #1A1A1A : #FFFFFF;
 
     Text {
-        x: 50px;
-        y: 10px;
-        color: root.isDarkMode ? #FFFFFF : #2C3E50;
-        text: root.isPremium ? "Premium User" : (root.isAuthenticated ? "Authenticated User" : "Guest User");
+        x: 14px;
+        y: 11px;
+        color: root.isDarkMode ? #EDEDED : #2C3E50;
+        text: root.isPremium ? "Premium" : (root.isAuthenticated ? root.userEmail : "Guest");
         font-size: 14px;
     }
 
     TouchArea {
-        x: parent.width - 120px;
-        y: 5px;
-        width: 110px;
-        height: 30px;
-        clicked => root.primaryAction();
-
+        x: parent.width - 230px;
+        y: 6px;
+        width: 92px;
+        height: 28px;
+        clicked => root.toggleTheme();
         Rectangle {
-            background: #D4AF37;
-            border-radius: 4px;
+            background: #C5A059;
+            border-radius: 5px;
         }
-
         Text {
-            x: 10px;
-            y: 8px;
-            color: #FFFFFF;
+            x: 12px;
+            y: 6px;
+            color: #121212;
+            text: root.isDarkMode ? "Light" : "Dark";
+            font-size: 12px;
+        }
+    }
+
+    TouchArea {
+        x: parent.width - 126px;
+        y: 6px;
+        width: 112px;
+        height: 28px;
+        clicked => root.primaryAction();
+        Rectangle {
+            background: #C5A059;
+            border-radius: 5px;
+        }
+        Text {
+            x: 12px;
+            y: 6px;
+            color: #121212;
             text: root.isAuthenticated ? "Upgrade" : "Sign In";
             font-size: 12px;
         }

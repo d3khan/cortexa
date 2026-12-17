@@ -5,11 +5,15 @@ edition = "2021"
 
 [dependencies]
 slint = "1.5"
-reqwest = { version = "0.11", features = ["json", "multipart"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+reqwest = { version = "0.11", features = ["json", "multipart"] }
 tokio = { version = "1.0", features = ["full"] }
+rfd = { version = "0.13", features = ["tokio"] }
+uuid = { version = "1.0", features = ["v4"] }
+dirs = "5"
 opener = "0.7"
+tracing = "0.1"
 
 [build-dependencies]
 slint-build = "1.5"

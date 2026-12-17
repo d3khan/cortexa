@@ -1,26 +1,38 @@
-import { LineEdit } from "std-widgets.slint";
-
 export component InputArea inherits Rectangle {
     in-out property <string> inputText: "";
     in property <string> imageFilePath: "";
     in property <bool> guestLimitReached: false;
+    in property <bool> isLoading: false;
     in property <int> guestMessageCount: 0;
     in property <bool> isDarkMode: false;
+    in property <bool> isAuthenticated: false;
     callback sendMessage(string, string);
     callback onUploadImage;
 
     background: root.isDarkMode ? #1A1A1A : #FFFFFF;
 
-    LineEdit {
+    Rectangle {
         x: 10px;
         y: 10px;
         width: parent.width - 220px;
-        height: 36px;
-        text: root.inputText;
-        read-only: root.guestLimitReached;
-        placeholder-text: root.guestLimitReached ? "Guest message limit reached (20/20). Register to continue." : "Type a message...";
-        edited(text) => {
-            root.inputText = text;
+        height: 38px;
+        background: root.isDarkMode ? #121212 : #FAFAFA;
+        border-color: root.isDarkMode ? #3A3A3A : #DDDDDD;
+        border-width: 1px;
+        border-radius: 6px;
+
+        TextInput {
+            x: 10px;
+            y: 7px;
+            width: parent.width - 20px;
+            height: 24px;
+            text: root.inputText;
+            color: root.isDarkMode ? #EDEDED : #2C3E50;
+            font-size: 14px;
+            read-only: root.guestLimitReached || root.isLoading;
+            edited => {
+                root.inputText = self.text;
+            }
         }
     }
 
@@ -30,7 +42,7 @@ export component InputArea inherits Rectangle {
         width: 100px;
         height: 36px;
         clicked => {
-            if !root.guestLimitReached {
+            if !root.isLoading && !root.guestLimitReached {
                 root.onUploadImage();
             }
         }
@@ -55,13 +67,14 @@ export component InputArea inherits Rectangle {
         width: 90px;
         height: 36px;
         clicked => {
-            if !root.guestLimitReached && root.inputText != "" {
+            if !root.isLoading && !root.guestLimitReached && root.inputText != "" {
                 root.sendMessage(root.inputText, root.imageFilePath);
+                root.inputText = "";
             }
         }
 
         Rectangle {
-            background: #D4AF37;
+            background: root.isLoading ? #777777 : #C5A059;
             border-radius: 4px;
         }
 
@@ -69,13 +82,13 @@ export component InputArea inherits Rectangle {
             x: 10px;
             y: 8px;
             color: #FFFFFF;
-            text: root.guestLimitReached ? "Locked" : "Send";
+            text: root.isLoading ? "Wait" : "Send";
             font-size: 12px;
         }
     }
 
     Text {
-        x: 10px;
+        x: 12px;
         y: 55px;
         width: parent.width - 220px;
         height: 24px;
@@ -85,12 +98,13 @@ export component InputArea inherits Rectangle {
     }
 
     Text {
-        x: 10px;
-        y: 80px;
+        visible: root.guestLimitReached;
+        x: 12px;
+        y: 78px;
         width: parent.width - 20px;
-        height: 20px;
-        color: #D4AF37;
-        text: root.guestLimitReached ? "⚠ Guest limit reached (20/20). Register to save your chat history." : "Guest messages: " + root.guestMessageCount + " / 20";
+        height: 18px;
+        color: #C5A059;
+        text: "Guest limit reached. Register to save your chat history.";
         font-size: 12px;
     }
 }

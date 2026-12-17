@@ -9,12 +9,6 @@ pub enum AIError {
     RequestError(String),
     #[error("Serialization error: {0}")]
     SerializationError(String),
-    #[allow(dead_code)]
-    #[error("Provider unavailable")]
-    ProviderUnavailable,
-    #[allow(dead_code)]
-    #[error("Timeout")]
-    Timeout,
     #[error("Rate limited")]
     RateLimited,
 }

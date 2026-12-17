@@ -31,10 +31,13 @@ cortexa/
 │       ├── handlers/
 │       │   ├── mod.rs
 │       │   ├── auth.rs       # Register/Login handlers
+│       │   ├── guest.rs      # Guest session creation
 │       │   ├── chat.rs       # Chat endpoint with daily limits
 │       │   ├── webhook.rs    # Paystack webhook (HMAC verified)
 │       │   ├── user.rs       # User status & memory search
-│       │   └── payment.rs    # Payment init + guest history migration
+│       │   ├── payment.rs    # Payment init + guest history migration
+│       │   ├── admin.rs      # Admin JSON APIs
+│       │   └── admin_html.rs # Admin HTML pages + login
 │       └── models/
 │           ├── mod.rs
 │           └── structs.rs    # Data structures (incl. health, guest migration)
@@ -44,7 +47,8 @@ cortexa/
 │   └── src/
 │       ├── main.rs           # Slint event loop + API client (tokio::spawn)
 │       └── ui/
-│           └── ChatWindow.slint  # Responsive Slint UI
+│           ├── MainWindow.slint  # Root window (imports components)
+│           └── components/       # AuthModal, ChatArea, InputArea, StatusBar, modals, Types
 ├── .gitignore
 └── README.md
 ```
@@ -116,17 +120,26 @@ The Slint desktop window will open at 800x600 (resizable).
 | GET | `/health` | No | Health check |
 | POST | `/api/auth/register` | No | Register new user |
 | POST | `/api/auth/login` | No | Login and get JWT |
+| POST | `/api/guest/session` | No | Create/refresh a guest session from `device_id` |
 | POST | `/api/chat` | Yes | Chat with AI (multipart: text + optional image) |
 | GET | `/api/user/status` | Yes | User status (premium, daily uploads) |
 | GET | `/api/memories` | Yes | Vector similarity memory search |
 | POST | `/api/initialize-payment` | Yes | Create Paystack checkout |
 | POST | `/api/migrate-guest-history` | Yes | Migrate guest chat history to user account |
 | POST | `/api/webhook/paystack` | No | Paystack webhook (signature verified) |
+| POST | `/admin/login` | No | Admin login (sets `cortexa_admin` cookie) |
+| GET | `/admin` | Admin | Admin dashboard (HTML) |
+| GET | `/admin/users/:id` | Admin | Admin user detail (HTML) |
+| GET | `/admin/traffic` | Admin | Admin traffic view (HTML) |
+| GET | `/api/admin/stats` | Admin | Usage statistics (JSON) |
+| GET | `/api/admin/users` | Admin | List users (JSON) |
+| GET | `/api/admin/users/:id` | Admin | User detail (JSON) |
+| GET | `/api/admin/events` | Admin | Usage events (JSON) |
 
 ## Features
 
 ### AI Chat
-- Text-only: `llama-3.3-70b-versatile` model
+- Text-only: `openai/gpt-oss-20b` model
 - With images: `qwen/qwen3.8-27b` vision model
 - Images uploaded to Neon Object Storage, deleted after AI processing
 - Automatic fallback to secondary Groq provider on failure
@@ -144,12 +157,12 @@ The Slint desktop window will open at 800x600 (resizable).
 
 ### Smart Memory (RAG)
 - pgvector with `text-embedding-3-small` via Neon AI Gateway
-- Cosine similarity search for top 3 relevant memories
-- Background memory extraction after each chat
+- Cosine similarity search for the top 5 relevant memories
+- Background memory extraction every 7 messages
 
 ### Paystack Integration
 - `/api/initialize-payment` creates a checkout session
-- Webhook verifies HMAC SHA256 signature
+- Webhook verifies HMAC SHA512 signature
 - Successful charge upgrades user to Premium
 
 ## Testing
@@ -169,7 +182,7 @@ curl http://localhost:8080/health
 # Test registration
 curl -X POST http://localhost:8080/api/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email":"test@example.com","password":"password123"}'
+  -d '{"email":"test@example.com","username":"testuser","password":"password123"}'
 
 # Test login
 curl -X POST http://localhost:8080/api/auth/login \
@@ -216,7 +229,6 @@ cargo run
    - `GROQ_API_KEY`
    - `PAYSTACK_PUBLIC_KEY`
    - `PAYSTACK_SECRET_KEY`
-   - `PAYSTACK_WEBHOOK_SECRET`
    - `JWT_SECRET`
    - `PORT`
    - `RUST_LOG`
@@ -251,10 +263,13 @@ cortexa/
 │       ├── handlers/
 │       │   ├── mod.rs
 │       │   ├── auth.rs      # Register/Login handlers
+│       │   ├── guest.rs     # Guest session creation
 │       │   ├── chat.rs      # Chat endpoint
 │       │   ├── webhook.rs   # Paystack webhook
 │       │   ├── user.rs      # User status & memories
-│       │   └── payment.rs   # Payment init + guest migration
+│       │   ├── payment.rs   # Payment init + guest migration
+│       │   ├── admin.rs     # Admin JSON APIs
+│       │   └── admin_html.rs # Admin HTML pages + login
 │       └── models/
 │           ├── mod.rs
 │           └── structs.rs   # Data structures
@@ -264,7 +279,8 @@ cortexa/
 │   └── src/
 │       ├── main.rs          # Slint event loop + API client
 │       └── ui/
-│           └── ChatWindow.slint  # Slint UI definition
+│           ├── MainWindow.slint  # Root window (imports components)
+│           └── components/       # AuthModal, ChatArea, InputArea, StatusBar, modals, Types
 ├── .gitignore
 └── README.md
 ```
@@ -273,7 +289,7 @@ cortexa/
 
 - JWT tokens are signed with HS256 using `JWT_SECRET`
 - Passwords are hashed with Argon2id
-- Paystack webhooks are verified with HMAC SHA256
+- Paystack webhooks are verified with HMAC SHA512
 - API keys are never exposed to the frontend
 - Images are deleted from S3 immediately after AI processing
 - `.env` is in `.gitignore` - never commit credentials

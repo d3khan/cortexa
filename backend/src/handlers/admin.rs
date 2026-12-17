@@ -1,76 +1,78 @@
 use crate::app_state::AppState;
-use crate::auth::validate_token;
-use crate::db::queries::{get_admin_stats, search_admin_users};
-use crate::models::{AdminStatsResponse, AdminUserResponse, ErrorResponse};
-use axum::{
-    extract::{Query, State},
-    http::{HeaderMap, StatusCode},
-    Json,
-};
+use crate::db::queries::{get_admin_stats, get_admin_user_detail, search_admin_events, search_admin_users};
+use crate::handlers::{error, ApiError};
+use crate::models::{AdminStatsResponse, AdminUserDetailResponse, AdminUserRow, AdminEventRow};
+use axum::extract::{Path, Query, State};
+use axum::http::StatusCode;
+use axum::Json;
+use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use std::sync::Arc;
+use uuid::Uuid;
 
 #[derive(Deserialize)]
-pub struct AdminStatsQuery {
+pub struct AdminUsersQuery {
     pub search: Option<String>,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
 }
 
-pub async fn admin_stats(
-    State(state): State<Arc<AppState>>,
-    headers: HeaderMap,
-) -> Result<Json<AdminStatsResponse>, (StatusCode, Json<ErrorResponse>)> {
-    let token = extract_bearer_token(&headers).ok_or_else(|| {
-        (StatusCode::UNAUTHORIZED, Json(ErrorResponse::new("Missing authorization header")))
-    })?;
+#[derive(Deserialize)]
+pub struct AdminEventsQuery {
+    pub event: Option<String>,
+    pub user_id: Option<Uuid>,
+    pub from: Option<String>,
+    pub to: Option<String>,
+    pub limit: Option<i64>,
+}
 
-    let claims = validate_token(&token, &state.jwt_secret)
-        .map_err(|_| (StatusCode::UNAUTHORIZED, Json(ErrorResponse::new("Invalid token"))))?;
-
-    let _admin_email = std::env::var("ADMIN_USERNAME").unwrap_or_else(|_| "admin".to_string());
-    if claims.sub != _admin_email {
-        return Err((StatusCode::FORBIDDEN, Json(ErrorResponse::new("Admin access required"))));
-    }
-
-    match get_admin_stats(&state.pool).await {
-        Ok(stats) => Ok(Json(stats)),
-        Err(e) => {
-            tracing::error!("Admin stats error: {}", e);
-            Err((StatusCode::INTERNAL_SERVER_ERROR, Json(ErrorResponse::new("Failed to fetch stats"))))
-        }
-    }
+pub async fn admin_stats(State(state): State<Arc<AppState>>) -> Result<Json<AdminStatsResponse>, ApiError> {
+    get_admin_stats(&state.pool).await.map(Json).map_err(|e| {
+        tracing::error!("Admin stats error: {}", e);
+        error(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch stats")
+    })
 }
 
 pub async fn admin_users(
     State(state): State<Arc<AppState>>,
-    headers: HeaderMap,
-    Query(query): Query<AdminStatsQuery>,
-) -> Result<Json<Vec<AdminUserResponse>>, (StatusCode, Json<ErrorResponse>)> {
-    let token = extract_bearer_token(&headers).ok_or_else(|| {
-        (StatusCode::UNAUTHORIZED, Json(ErrorResponse::new("Missing authorization header")))
-    })?;
-
-    let claims = validate_token(&token, &state.jwt_secret)
-        .map_err(|_| (StatusCode::UNAUTHORIZED, Json(ErrorResponse::new("Invalid token"))))?;
-
-    let _admin_email = std::env::var("ADMIN_USERNAME").unwrap_or_else(|_| "admin".to_string());
-    if claims.sub != _admin_email {
-        return Err((StatusCode::FORBIDDEN, Json(ErrorResponse::new("Admin access required"))));
-    }
-
+    Query(query): Query<AdminUsersQuery>,
+) -> Result<Json<Vec<AdminUserRow>>, ApiError> {
     let search = query.search.unwrap_or_default();
-    match search_admin_users(&state.pool, &search).await {
-        Ok(users) => Ok(Json(users)),
-        Err(e) => {
-            tracing::error!("Admin users error: {}", e);
-            Err((StatusCode::INTERNAL_SERVER_ERROR, Json(ErrorResponse::new("Failed to fetch users"))))
-        }
-    }
+    let limit = query.limit.unwrap_or(50).clamp(1, 200);
+    let offset = query.offset.unwrap_or(0).max(0);
+    search_admin_users(&state.pool, &search, limit, offset).await.map(Json).map_err(|e| {
+        tracing::error!("Admin users error: {}", e);
+        error(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch users")
+    })
 }
 
-fn extract_bearer_token(headers: &HeaderMap) -> Option<String> {
-    headers
-        .get("Authorization")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))
-        .map(|s| s.to_string())
+pub async fn admin_user_detail(
+    State(state): State<Arc<AppState>>,
+    Path(user_id): Path<Uuid>,
+) -> Result<Json<AdminUserDetailResponse>, ApiError> {
+    let detail = get_admin_user_detail(&state.pool, user_id).await.map_err(|e| {
+        tracing::error!("Admin user detail error: {}", e);
+        error(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch user")
+    })?;
+    detail.map(Json).ok_or_else(|| error(StatusCode::NOT_FOUND, "User not found"))
+}
+
+pub async fn admin_events(
+    State(state): State<Arc<AppState>>,
+    Query(query): Query<AdminEventsQuery>,
+) -> Result<Json<Vec<AdminEventRow>>, ApiError> {
+    let from = parse_date(query.from);
+    let to = parse_date(query.to);
+    let limit = query.limit.unwrap_or(100).clamp(1, 500);
+    search_admin_events(&state.pool, query.event, query.user_id, from, to, limit)
+        .await
+        .map(Json)
+        .map_err(|e| {
+            tracing::error!("Admin events error: {}", e);
+            error(StatusCode::INTERNAL_SERVER_ERROR, "Failed to fetch events")
+        })
+}
+
+fn parse_date(value: Option<String>) -> Option<DateTime<Utc>> {
+    value.and_then(|v| DateTime::parse_from_rfc3339(&v).ok()).map(|d| d.with_timezone(&Utc))
 }

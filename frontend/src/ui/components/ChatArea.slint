@@ -1,17 +1,43 @@
+import { ListView } from "std-widgets.slint";
+import { Message } from "./Types.slint";
+
+export component ChatBubble inherits Rectangle {
+    in property <string> role: "assistant";
+    in property <string> text: "";
+    in property <bool> isDarkMode: false;
+    property <bool> isUser: root.role == "user";
+
+    height: messageText.preferred-height + 24px;
+    background: root.isUser ? #3A3324 : (root.isDarkMode ? #202020 : #FFFFFF);
+    border-radius: 8px;
+
+    messageText := Text {
+        x: root.isUser ? parent.width * 0.22 : 12px;
+        y: 12px;
+        width: parent.width * 0.76;
+        horizontal-alignment: root.isUser ? right : left;
+        color: root.isUser ? #C5A059 : (root.isDarkMode ? #EDEDED : #2C3E50);
+        text: root.text;
+        font-size: 14px;
+        wrap: word-wrap;
+    }
+}
+
 export component ChatArea inherits Rectangle {
-    in property <string> chatDisplay: "";
+    in property <[Message]> messages: [];
     in property <bool> isDarkMode: false;
 
     background: root.isDarkMode ? #121212 : #FAFAFA;
 
-    Text {
+    ListView {
         x: 10px;
         y: 10px;
         width: parent.width - 20px;
         height: parent.height - 20px;
-        color: root.isDarkMode ? #FFFFFF : #2C3E50;
-        text: root.chatDisplay;
-        font-size: 14px;
-        wrap: word-wrap;
+        for msg in root.messages: ChatBubble {
+            role: msg.role;
+            text: msg.text;
+            isDarkMode: root.isDarkMode;
+        }
     }
 }

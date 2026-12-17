@@ -40,51 +40,38 @@ struct EmbeddingData {
 
 impl NeonAIGatewayEmbeddingProvider {
     pub fn new(endpoint: String, api_key: String) -> Self {
-        Self {
-            client: reqwest::Client::new(),
-            endpoint,
-            api_key,
-        }
+        Self { client: reqwest::Client::new(), endpoint, api_key }
     }
 }
 
 #[async_trait]
 impl EmbeddingProvider for NeonAIGatewayEmbeddingProvider {
     async fn embed(&self, text: &str) -> Result<Vec<f32>, EmbeddingError> {
+        if self.api_key.is_empty() {
+            return Err(EmbeddingError::GatewayError("NEON_AI_GATEWAY_API_KEY is not configured".to_string()));
+        }
         let request = EmbeddingRequest {
             input: text.to_string(),
             model: "text-embedding-3-small".to_string(),
         };
-
         let response = self
             .client
             .post(&self.endpoint)
             .header("Authorization", format!("Bearer {}", self.api_key))
-            .header("Content-Type", "application/json")
             .json(&request)
             .send()
             .await
             .map_err(|e| EmbeddingError::RequestError(e.to_string()))?;
-
         if !response.status().is_success() {
-            let error_text = response.text().await.unwrap_or_default();
-            return Err(EmbeddingError::GatewayError(error_text));
+            let body = response.text().await.unwrap_or_default();
+            return Err(EmbeddingError::GatewayError(body));
         }
-
-        let embedding_response: EmbeddingResponse = response
-            .json()
-            .await
-            .map_err(|e| EmbeddingError::SerializationError(e.to_string()))?;
-
-        embedding_response
+        let parsed: EmbeddingResponse = response.json().await.map_err(|e| EmbeddingError::SerializationError(e.to_string()))?;
+        parsed
             .data
             .into_iter()
             .next()
             .map(|d| d.embedding)
-            .ok_or_else(|| EmbeddingError::GatewayError("No embedding data returned".to_string()))
+            .ok_or_else(|| EmbeddingError::GatewayError("No embedding returned".to_string()))
     }
-}
-
-pub mod embeddings {
-    pub use super::{EmbeddingProvider, NeonAIGatewayEmbeddingProvider};
 }
