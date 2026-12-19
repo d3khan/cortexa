@@ -17,7 +17,9 @@ pub async fn create_pool(database_url: &str) -> Result<sqlx::Pool<sqlx::Postgres
     Ok(pool)
 }
 
-pub async fn run_migrations(pool: &sqlx::Pool<sqlx::Postgres>) -> Result<(), sqlx::migrate::MigrateError> {
+pub async fn run_migrations(
+    pool: &sqlx::Pool<sqlx::Postgres>,
+) -> Result<(), sqlx::migrate::MigrateError> {
     sqlx::migrate!("./migrations").run(pool).await
 }
 

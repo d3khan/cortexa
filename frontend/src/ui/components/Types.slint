@@ -1,4 +1,44 @@
 export struct Message {
     role: string,
     text: string,
+    created_at: string,
+    attachment_name: string,
+    attachment_type: string,
+}
+
+export struct ConversationSummary {
+    id: string,
+    title: string,
+    is_pinned: bool,
+    created_at: string,
+    updated_at: string,
+    message_count: int,
+}
+
+export struct Conversation {
+    id: string,
+    title: string,
+    is_pinned: bool,
+    created_at: string,
+    updated_at: string,
+    messages: [Message],
+}
+
+export struct UserProfile {
+    user_id: string,
+    username: string,
+    email: string,
+    is_premium: bool,
+}
+
+export struct GuestSessionResponse {
+    token: string,
+    guest_id: string,
+}
+
+export struct ToastData {
+    id: int,
+    message: string,
+    type: string,
+    duration: int,
 }

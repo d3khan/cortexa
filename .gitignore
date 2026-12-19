@@ -6,6 +6,8 @@ target/
 .DS_Thumbs
 Thumbs.db
 
-# Local runtime artifacts (curl cookie jars from admin testing)
+# Logs and local runtime artifacts (backend.log, PID files, curl cookie jars)
+*.log
+*.pid
 cookies.txt
 admin-cookies.txt

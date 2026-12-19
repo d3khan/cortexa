@@ -1,0 +1,96 @@
+import { Theme } from "./Theme.slint";
+import { Icons } from "./Controls.slint";
+import { ToastData } from "./Types.slint";
+
+export component Toast inherits Rectangle {
+    in property <string> message: "";
+    in property <string> toast-type: "info";
+    in property <int> duration: 4000;
+    callback dismissed;
+
+    width: 360px;
+    height: 56px;
+    background: root.toast-type == "error"
+        ? Theme.danger.with-alpha(95%)
+        : (root.toast-type == "success" ? #2E7D32.with-alpha(95%) : Theme.card.with-alpha(95%));
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: root.toast-type == "error"
+        ? Theme.danger
+        : (root.toast-type == "success" ? #2E7D32 : Theme.border);
+
+    // Icon
+    Path {
+        x: 16px;
+        y: 16px;
+        width: 24px;
+        height: 24px;
+        fill: root.toast-type == "error" || root.toast-type == "success" ? #FFFFFF : Theme.accent;
+        commands: root.toast-type == "error" ? Icons.x_mark : (root.toast-type == "success" ? Icons.check : Icons.bell);
+    }
+
+    Text {
+        x: 48px;
+        y: 8px;
+        width: parent.width - 96px;
+        height: 40px;
+        color: root.toast-type == "error" || root.toast-type == "success" ? #FFFFFF : Theme.text;
+        text: root.message;
+        font-size: 14px;
+        wrap: word-wrap;
+        vertical-alignment: center;
+    }
+
+    // Close button
+    TouchArea {
+        x: parent.width - 40px;
+        y: 8px;
+        width: 32px;
+        height: 32px;
+        clicked => {
+            root.dismissed();
+        }
+
+        Path {
+            x: 8px;
+            y: 8px;
+            width: 16px;
+            height: 16px;
+            fill: root.toast-type == "error" || root.toast-type == "success" ? #FFFFFF.with-alpha(70%) : Theme.dim;
+            commands: Icons.close;
+        }
+    }
+
+    // Auto-hide after duration
+    Timer {
+        interval: root.duration * 1ms;
+        running: root.visible;
+        triggered => {
+            root.visible = false;
+        }
+    }
+}
+
+export component ToastContainer inherits Rectangle {
+    in property <[ToastData]> toasts: [];
+    callback dismissed(int);
+
+    width: 400px;
+    height: 320px;
+    background: transparent;
+
+    VerticalLayout {
+        spacing: 8px;
+        alignment: start;
+        padding: 8px;
+
+        for toast in root.toasts : Toast {
+            message: toast.message;
+            toast-type: toast.type;
+            duration: toast.duration;
+            dismissed => {
+                root.dismissed(toast.id);
+            }
+        }
+    }
+}

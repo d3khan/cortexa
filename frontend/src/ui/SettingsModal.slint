@@ -1,0 +1,201 @@
+import { Theme } from "./components/Theme.slint";
+import { Icons } from "./components/Controls.slint";
+import { AccountTab } from "./settings/AccountTab.slint";
+import { AppearanceTab } from "./settings/AppearanceTab.slint";
+import { DangerTab } from "./settings/DangerTab.slint";
+
+export component SettingsModal inherits Rectangle {
+    in property <bool> isDarkMode: true;
+    in property <string> username: "";
+    in property <string> email: "";
+    in property <bool> isPremium: false;
+    callback close;
+    callback saveAccount(string, string, string); // current_password, new_email, new_username
+    callback changePassword(string, string, string); // current_password, new_password, confirm_password
+    callback toggleTheme;
+    callback deleteAccount(string, string); // password, confirmation
+    callback upgradeToPremium;
+
+    property <int> activeTab: 0; // 0=account, 1=appearance, 2=danger
+
+    background: #00000099;
+
+    Rectangle {
+        visible: root.visible;
+        x: (parent.width - 520px) / 2;
+        y: (parent.height - 600px) / 2;
+        width: 520px;
+        height: 600px;
+        background: Theme.card;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        // Header
+        HorizontalLayout {
+            x: 24px;
+            y: 20px;
+            width: parent.width - 48px;
+            height: 32px;
+            spacing: 16px;
+            alignment: start;
+
+            Text {
+                vertical-alignment: center;
+                color: Theme.text;
+                text: "Settings";
+                font-size: 22px;
+                font-weight: 700;
+            }
+
+            // Tab buttons
+            HorizontalLayout {
+                spacing: 4px;
+                alignment: center;
+
+                TouchArea {
+                    width: 80px;
+                    height: 32px;
+                    clicked => { root.activeTab = 0; }
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        background: root.activeTab == 0 ? Theme.accent.with-alpha(15%) : transparent;
+                        border-radius: 6px;
+                    }
+                    Text {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        color: root.activeTab == 0 ? Theme.accent : Theme.dim;
+                        text: "Account";
+                        font-size: 13px;
+                        font-weight: 500;
+                    }
+                }
+
+                TouchArea {
+                    width: 96px;
+                    height: 32px;
+                    clicked => { root.activeTab = 1; }
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        background: root.activeTab == 1 ? Theme.accent.with-alpha(15%) : transparent;
+                        border-radius: 6px;
+                    }
+                    Text {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        color: root.activeTab == 1 ? Theme.accent : Theme.dim;
+                        text: "Appearance";
+                        font-size: 13px;
+                        font-weight: 500;
+                    }
+                }
+
+                TouchArea {
+                    width: 96px;
+                    height: 32px;
+                    clicked => { root.activeTab = 2; }
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        background: root.activeTab == 2 ? Theme.danger.with-alpha(10%) : transparent;
+                        border-radius: 6px;
+                    }
+                    Text {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        color: root.activeTab == 2 ? Theme.danger : Theme.dim;
+                        text: "Danger Zone";
+                        font-size: 13px;
+                        font-weight: 500;
+                    }
+                }
+            }
+
+            // Close button
+            Rectangle {
+                horizontal-stretch: 1;
+                background: transparent;
+            }
+
+            TouchArea {
+                width: 32px;
+                height: 32px;
+                clicked => root.close();
+
+                Path {
+                    x: 8px;
+                    y: 8px;
+                    width: 16px;
+                    height: 16px;
+                    fill: Theme.dim;
+                    commands: Icons.close;
+                }
+            }
+        }
+
+        // Divider
+        Rectangle {
+            x: 24px;
+            y: 60px;
+            width: parent.width - 48px;
+            height: 1px;
+            background: Theme.border;
+        }
+
+        // Tab content
+        Rectangle {
+            x: 24px;
+            y: 72px;
+            width: parent.width - 48px;
+            height: parent.height - 72px - 24px;
+
+            AccountTab {
+                visible: root.activeTab == 0;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                username: root.username;
+                email: root.email;
+                saveAccount(currentPassword, newEmail, newUsername) => root.saveAccount(currentPassword, newEmail, newUsername);
+                changePassword(currentPassword, newPassword, confirmPassword) => root.changePassword(currentPassword, newPassword, confirmPassword);
+            }
+
+            AppearanceTab {
+                visible: root.activeTab == 1;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                isDarkMode: root.isDarkMode;
+                isPremium: root.isPremium;
+                toggleTheme => root.toggleTheme();
+                upgradeToPremium => root.upgradeToPremium();
+            }
+
+            DangerTab {
+                visible: root.activeTab == 2;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                deleteAccount(password, confirmation) => root.deleteAccount(password, confirmation);
+            }
+        }
+    }
+}

@@ -1,158 +1,269 @@
-import { StatusBar } from "./components/StatusBar.slint";
-import { ChatArea } from "./components/ChatArea.slint";
-import { InputArea } from "./components/InputArea.slint";
-import { AuthModal } from "./components/AuthModal.slint";
-import { LimitModal } from "./components/LimitModal.slint";
-import { GuestLimitModal } from "./components/GuestLimitModal.slint";
-import { Message } from "./components/Types.slint";
+import { Theme } from "./components/Theme.slint";
+import { Sidebar } from "./Sidebar.slint";
+import { StatusBar } from "./StatusBar.slint";
+import { ChatArea } from "./ChatArea.slint";
+import { InputArea } from "./InputArea.slint";
+import { AuthModal } from "./AuthModal.slint";
+import { GuestLimitModal } from "./GuestLimitModal.slint";
+import { LimitModal } from "./LimitModal.slint";
+import { SettingsModal } from "./SettingsModal.slint";
+import { ToastContainer } from "./components/Toast.slint";
+import { Message, ConversationSummary, ToastData } from "./components/Types.slint";
 
 export component MainWindow inherits Window {
-    title: "Cortexa - AI Chatbot";
-    preferred-width: 900px;
-    preferred-height: 650px;
-    min-width: 500px;
-    min-height: 400px;
+    title: "Cortexa";
+    preferred-width: 1100px;
+    preferred-height: 750px;
+    min-width: 700px;
+    min-height: 500px;
 
+    // Callbacks to Rust
     callback login(string, string);
-    callback register(string, string, string);
-    callback sendMessage(string, string);
-    callback initializePayment();
-    callback toggleTheme();
-    callback toggleAuthView(string);
-    callback uploadImage();
+    callback register(string, string, string, string);
+    callback sendMessage(string);
+    callback newConversation;
+    callback selectConversation(string);
+    callback renameConversation(string, string);
+    callback togglePin(string);
+    callback deleteConversation(string);
+    callback searchConversations(string);
+    callback uploadImage;
+    callback removeAttachment;
+    callback initializePayment;
+    callback toggleTheme;
+    callback toggleSidebar;
+    callback showSettings;
+    callback showUpgrade;
+    callback signOut;
+    callback saveAccount(string, string, string);
+    callback changePassword(string, string, string);
+    callback deleteAccount(string, string);
+    callback loadConversations;
+    callback loadConversation(string);
+    callback ensureGuestSession;
 
-    in-out property <string> token: "";
-    in-out property <string> guestId: "";
-    in-out property <string> userEmail: "";
+    // State properties
+    in-out property <bool> sidebarCollapsed: false;
     in-out property <bool> isAuthenticated: false;
     in-out property <bool> isPremium: false;
-    in-out property <bool> guestReady: false;
-    in-out property <bool> isLoading: false;
-    in-out property <bool> showLimitModal: false;
-    in-out property <string> limitMessage: "";
-    in-out property <bool> showLogin: false;
-    in-out property <string> inputText: "";
-    in-out property <string> imageFilePath: "";
-    in-out property <string> chatDisplay: "Welcome, Guest! How can I help you today?";
+    in-out property <string> username: "Guest";
     in-out property <string> email: "";
-    in-out property <string> password: "";
-    in-out property <string> username: "";
-    in-out property <bool> isDarkMode: false;
+    in-out property <string> token: "";
+    in-out property <string> guestId: "";
+    in-out property <bool> guestReady: false;
     in-out property <int> guestMessageCount: 0;
     in-out property <bool> guestLimitReached: false;
-    in-out property <string> currentView: "login";
+    in-out property <bool> isLoading: false;
+    in-out property <string> inputText: "";
+    in-out property <string> attachmentName: "";
+    in-out property <string> attachmentType: "";
+    in-out property <bool> hasAttachment: false;
+    in-out property <[ConversationSummary]> conversations: [];
+    in-out property <string> activeConversationId: "";
     in-out property <[Message]> messages: [];
+    in-out property <string> searchText: "";
+    in-out property <bool> showAuthModal: false;
+    in-out property <string> authView: "login"; // "login" or "register"
+    in-out property <bool> showGuestLimitModal: false;
+    in-out property <bool> showLimitModal: false;
+    in-out property <string> limitMessage: "";
+    in-out property <bool> showSettingsModal: false;
+    in-out property <[ToastData]> toasts: [];
+    in-out property <int> toastIdCounter: 0;
 
-    property <color> bgColor: root.isDarkMode ? #121212 : #FAFAFA;
-    property <color> textColor: root.isDarkMode ? #EDEDED : #2C3E50;
-    property <color> cardColor: root.isDarkMode ? #202020 : #FFFFFF;
-    property <color> secondaryColor: root.isDarkMode ? #AAAAAA : #666666;
+    // Sync the theme global with the persisted dark-mode state
+    in-out property <bool> isDarkMode <=> Theme.dark;
+
+    // Show a transient top-center toast
+    function showToast(message: string, toast_type: string, duration: int) {
+        root.toastIdCounter += 1;
+        root.toasts = [{
+            id: root.toastIdCounter,
+            message: message,
+            type: toast_type,
+            duration: duration,
+        }];
+    }
 
     Rectangle {
         width: parent.width;
         height: parent.height;
-        background: root.bgColor;
+        background: Theme.background;
 
-        StatusBar {
+        // Sidebar
+        Sidebar {
+            x: 0px;
             y: 0px;
-            width: parent.width;
-            height: 40px;
+            height: parent.height;
+            collapsed: root.sidebarCollapsed;
             isDarkMode: root.isDarkMode;
+            conversations: root.conversations;
+            activeConversationId: root.activeConversationId;
             isAuthenticated: root.isAuthenticated;
+            username: root.username;
             isPremium: root.isPremium;
-            userEmail: root.userEmail;
-            toggleTheme => root.toggleTheme();
-            primaryAction => {
-                if root.isAuthenticated {
-                    root.initializePayment();
-                } else {
-                    root.currentView = "login";
-                    root.showLogin = true;
-                }
+            searchText <=> root.searchText;
+            toggleCollapse => root.toggleSidebar();
+            newConversation => root.newConversation();
+            selectConversation(id) => root.selectConversation(id);
+            renameConversation(id, title) => root.renameConversation(id, title);
+            togglePin(id) => root.togglePin(id);
+            deleteConversation(id) => root.deleteConversation(id);
+            searchConversations(text) => {
+                root.searchText = text;
+                root.searchConversations(text);
             }
+            signIn => { root.showAuthModal = true; }
+            showSettings => { root.showSettingsModal = true; }
+            showUpgrade => { root.initializePayment(); }
+            signOut => { root.signOut(); }
         }
 
-        // Main chat content (always visible, including guest mode)
+        // Main content area
         Rectangle {
-            y: 40px;
-            width: parent.width;
-            height: parent.height - 40px;
-            background: root.bgColor;
+            x: root.sidebarCollapsed ? 0px : 260px;
+            animate x { duration: 150ms; }
+            y: 0px;
+            width: parent.width - (root.sidebarCollapsed ? 0px : 260px);
+            animate width { duration: 150ms; }
+            height: parent.height;
+            background: Theme.background;
+            clip: true;
 
-            ChatArea {
+            // Status bar
+            StatusBar {
+                x: 0px;
                 y: 0px;
                 width: parent.width;
-                height: parent.height - 100px;
-                messages: root.messages;
-                isDarkMode: root.isDarkMode;
-            }
-
-            InputArea {
-                y: parent.height - 100px;
-                width: parent.width;
-                height: 100px;
-                inputText <=> root.inputText;
-                imageFilePath: root.imageFilePath;
-                guestLimitReached: root.guestLimitReached && !root.isAuthenticated;
-                isLoading: root.isLoading;
-                guestMessageCount: root.guestMessageCount;
+                height: 56px;
                 isDarkMode: root.isDarkMode;
                 isAuthenticated: root.isAuthenticated;
-                onUploadImage => root.uploadImage();
-                sendMessage(text, imagePath) => {
-                    if !root.guestReady && !root.isAuthenticated {
-                        root.chatDisplay = "Please wait for your guest session to be ready.";
+                isPremium: root.isPremium;
+                username: root.username;
+                sidebarCollapsed: root.sidebarCollapsed;
+                toggleTheme => root.toggleTheme();
+                toggleSidebar => root.toggleSidebar();
+                primaryAction => {
+                    if (!root.isAuthenticated) {
+                        root.showAuthModal = true;
+                    } else if (root.isPremium) {
+                        root.showSettingsModal = true;
                     } else {
-                        root.sendMessage(text, imagePath);
+                        root.initializePayment();
                     }
                 }
             }
-        }
 
-        GuestLimitModal {
-            visible: root.guestLimitReached && !root.isAuthenticated;
-            x: 0px;
-            y: 40px;
-            width: parent.width;
-            height: parent.height - 40px;
-            isDarkMode: root.isDarkMode;
-            showAuth => {
-                root.currentView = "register";
-                root.showLogin = true;
+            // Chat area
+            ChatArea {
+                x: 0px;
+                y: 56px;
+                width: parent.width;
+                height: parent.height - 56px - 152px;
+                messages: root.messages;
+                isDarkMode: root.isDarkMode;
+                username: root.username;
+                showEmptyState: root.messages.length == 0 && !root.isLoading;
+                isLoading: root.isLoading;
+            }
+
+            // Input area
+            InputArea {
+                x: 0px;
+                y: parent.height - 152px;
+                width: parent.width;
+                height: 152px;
+                inputText <=> root.inputText;
+                attachmentName: root.attachmentName;
+                attachmentType: root.attachmentType;
+                guestLimitReached: root.guestLimitReached && !root.isAuthenticated;
+                isLoading: root.isLoading;
+                isDarkMode: root.isDarkMode;
+                isAuthenticated: root.isAuthenticated;
+                sendMessage => {
+                    if (!root.guestReady && !root.isAuthenticated) {
+                        root.showToast("Please wait for your guest session to be ready.", "error", 4000);
+                    } else if (root.guestLimitReached && !root.isAuthenticated) {
+                        root.showGuestLimitModal = true;
+                    } else {
+                        root.sendMessage(root.inputText);
+                    }
+                }
+                uploadImage => {
+                    if (!root.isAuthenticated) {
+                        root.showToast("Sign in to upload images.", "error", 4000);
+                    } else {
+                        root.uploadImage();
+                    }
+                }
+                removeAttachment => root.removeAttachment();
+            }
+
+            // Modals
+            AuthModal {
+                visible: root.showAuthModal;
+                isDarkMode: root.isDarkMode;
+                currentView: root.authView;
+                close => {
+                    root.showAuthModal = false;
+                    root.authView = "login";
+                }
+                login(email, password) => root.login(email, password);
+                register(email, username, password, confirm) => root.register(email, username, password, confirm);
+                toggleView(view) => {
+                    root.authView = view;
+                }
+            }
+
+            GuestLimitModal {
+                visible: root.showGuestLimitModal;
+                isDarkMode: root.isDarkMode;
+                showAuth => {
+                    root.showGuestLimitModal = false;
+                    root.showAuthModal = true;
+                    root.authView = "register";
+                }
+                dismiss => { root.showGuestLimitModal = false; }
+            }
+
+            LimitModal {
+                visible: root.showLimitModal;
+                isDarkMode: root.isDarkMode;
+                limitMessage: root.limitMessage;
+                initializePayment => {
+                    root.showLimitModal = false;
+                    root.initializePayment();
+                }
+                dismiss => { root.showLimitModal = false; }
+            }
+
+            SettingsModal {
+                visible: root.showSettingsModal;
+                isDarkMode: root.isDarkMode;
+                username: root.username;
+                email: root.email;
+                isPremium: root.isPremium;
+                close => { root.showSettingsModal = false; }
+                saveAccount(currentPassword, newEmail, newUsername) => {
+                    root.saveAccount(currentPassword, newEmail, newUsername);
+                }
+                changePassword(currentPassword, newPassword, confirmPassword) => {
+                    root.changePassword(currentPassword, newPassword, confirmPassword);
+                }
+                toggleTheme => { root.toggleTheme(); }
+                deleteAccount(password, confirmation) => { root.deleteAccount(password, confirmation); }
+                upgradeToPremium => { root.initializePayment(); }
             }
         }
+    }
 
-        AuthModal {
-            visible: root.showLogin && !root.isAuthenticated;
-            x: 0px;
-            y: 40px;
-            width: parent.width;
-            height: parent.height - 40px;
-            email <=> root.email;
-            password <=> root.password;
-            username <=> root.username;
-            isDarkMode: root.isDarkMode;
-            currentView: root.currentView;
-            login(email, password) => root.login(email, password);
-            register(email, username, password) => root.register(email, username, password);
-            toggleView(view) => {
-                root.toggleAuthView(view);
-                root.currentView = view;
-            }
-        }
-
-        LimitModal {
-            visible: root.showLimitModal;
-            x: 0px;
-            y: 0px;
-            width: parent.width;
-            height: parent.height;
-            limitMessage: root.limitMessage;
-            isDarkMode: root.isDarkMode;
-            initializePayment => {
-                root.initializePayment();
-                root.showLimitModal = false;
-            }
+    // Toast container (topmost layer)
+    ToastContainer {
+        x: (parent.width - 400px) / 2;
+        y: 16px;
+        toasts: root.toasts;
+        dismissed(id) => {
+            root.toasts = [];
         }
     }
 }

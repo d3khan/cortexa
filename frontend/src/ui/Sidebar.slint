@@ -1,0 +1,387 @@
+import { Theme } from "./components/Theme.slint";
+import { Icons, ActionButton, SecondaryButton, IconButton } from "./components/Controls.slint";
+import { ConversationSummary } from "./components/Types.slint";
+import { ListView } from "std-widgets.slint";
+
+component ConversationItem inherits Rectangle {
+    in property <ConversationSummary> conversation: { id: "", title: "New chat", is_pinned: false, created_at: "", updated_at: "", message_count: 0 };
+    in property <bool> isActive: false;
+    callback onSelect;
+    callback onRename(string);
+    callback onTogglePin;
+    callback onDelete;
+
+    property <bool> hovered: convTouch.has-hover;
+
+    height: 48px;
+    background: root.isActive ? Theme.accent.with-alpha(10%) : (root.hovered ? Theme.input : transparent);
+
+    // Active indicator
+    Rectangle {
+        visible: root.isActive;
+        x: 0px;
+        y: 0px;
+        width: 3px;
+        height: parent.height;
+        background: Theme.accent;
+    }
+
+    // Main content click target
+    convTouch := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        clicked => root.onSelect();
+    }
+
+    HorizontalLayout {
+        x: 12px;
+        y: 8px;
+        width: parent.width - 24px;
+        height: 32px;
+        spacing: 8px;
+        alignment: center;
+
+        // Pin indicator
+        Path {
+            visible: root.conversation.is_pinned;
+            width: 16px;
+            height: 16px;
+            fill: Theme.accent;
+            commands: Icons.pin;
+        }
+
+        Text {
+            width: parent.width - (root.conversation.is_pinned ? 24px : 8px) - 36px;
+            height: parent.height;
+            vertical-alignment: center;
+            color: root.isActive ? Theme.accent : Theme.text;
+            text: root.conversation.title;
+            font-size: 13px;
+            font-weight: root.isActive ? 600 : 400;
+            overflow: TextOverflow.elide;
+            max-lines: 1;
+        }
+    }
+
+    // Action buttons on hover
+    HorizontalLayout {
+        visible: root.hovered;
+        x: parent.width - 96px;
+        y: 6px;
+        width: 96px;
+        height: 36px;
+        spacing: 4px;
+        alignment: end;
+
+        IconButton {
+            icon: root.conversation.is_pinned ? Icons.unpin : Icons.pin;
+            tooltip: root.conversation.is_pinned ? "Unpin" : "Pin";
+            clicked => root.onTogglePin();
+        }
+
+        IconButton {
+            icon: Icons.edit;
+            tooltip: "Rename";
+            clicked => root.onRename("");
+        }
+
+        IconButton {
+            icon: Icons.delete;
+            tooltip: "Delete";
+            clicked => root.onDelete();
+        }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    in property <bool> collapsed: false;
+    in property <bool> isDarkMode: true;
+    in property <[ConversationSummary]> conversations: [];
+    in property <string> activeConversationId: "";
+    in property <bool> isAuthenticated: false;
+    in property <string> username: "Guest";
+    in property <bool> isPremium: false;
+    in-out property <string> searchText: "";
+    callback toggleCollapse;
+    callback newConversation;
+    callback selectConversation(string);
+    callback renameConversation(string, string);
+    callback togglePin(string);
+    callback deleteConversation(string);
+    callback searchConversations(string);
+    callback signIn;
+    callback showSettings;
+    callback showUpgrade;
+    callback signOut;
+
+    width: root.collapsed ? 0px : 260px;
+    animate width { duration: 150ms; }
+    background: Theme.sidebar;
+    clip: true;
+
+    // Right-edge divider
+    Rectangle {
+        visible: !root.collapsed;
+        x: parent.width - 1px;
+        y: 0px;
+        width: 1px;
+        height: parent.height;
+        background: Theme.border;
+    }
+
+    // Top section - Product name
+    Rectangle {
+        visible: !root.collapsed;
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 72px;
+        background: Theme.sidebar;
+
+        // Bottom divider
+        Rectangle {
+            x: 0px;
+            y: parent.height - 1px;
+            width: parent.width;
+            height: 1px;
+            background: Theme.border;
+        }
+
+        // Product name
+        HorizontalLayout {
+            x: 16px;
+            y: 16px;
+            width: parent.width - 32px;
+            height: 40px;
+            spacing: 10px;
+            alignment: center;
+
+            Path {
+                width: 28px;
+                height: 28px;
+                fill: Theme.accent;
+                commands: Icons.brain;
+            }
+
+            Text {
+                vertical-alignment: center;
+                color: Theme.text;
+                text: "Cortexa";
+                font-size: 18px;
+                font-weight: 700;
+            }
+        }
+    }
+
+    // New chat button
+    Rectangle {
+        visible: !root.collapsed;
+        x: 12px;
+        y: 80px;
+        width: parent.width - 24px;
+        height: 44px;
+
+        ActionButton {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            text: "New chat";
+            enabled: true;
+            clicked => root.newConversation();
+        }
+    }
+
+    // Search
+    Rectangle {
+        visible: !root.collapsed;
+        x: 12px;
+        y: 132px;
+        width: parent.width - 24px;
+        height: 44px;
+        background: Theme.input;
+        border-width: 1px;
+        border-color: searchInput.has-focus ? Theme.accent : Theme.border;
+        border-radius: 8px;
+
+        Path {
+            x: 12px;
+            y: 11px;
+            width: 22px;
+            height: 22px;
+            fill: Theme.dim;
+            commands: Icons.search;
+        }
+
+        searchInput := TextInput {
+            x: 42px;
+            y: 0px;
+            width: parent.width - 54px;
+            height: parent.height;
+            text <=> root.searchText;
+            color: Theme.text;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.text_on_accent;
+            font-size: 14px;
+            vertical-alignment: center;
+            edited => {
+                root.searchConversations(self.text);
+            }
+        }
+
+        // Placeholder overlay
+        Text {
+            visible: root.searchText == "" && !searchInput.has-focus;
+            x: 42px;
+            y: 0px;
+            width: parent.width - 54px;
+            height: parent.height;
+            vertical-alignment: center;
+            color: Theme.dim;
+            text: "Search conversations...";
+            font-size: 14px;
+        }
+    }
+
+    // Conversation list
+    Rectangle {
+        visible: !root.collapsed;
+        x: 0px;
+        y: 184px;
+        width: parent.width;
+        height: parent.height - 184px - 100px;
+
+        ListView {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            for conv in root.conversations : ConversationItem {
+                width: parent.width;
+                conversation: conv;
+                isActive: conv.id == root.activeConversationId;
+                onSelect => root.selectConversation(conv.id);
+                onRename => root.renameConversation(conv.id, "");
+                onTogglePin => root.togglePin(conv.id);
+                onDelete => root.deleteConversation(conv.id);
+            }
+        }
+    }
+
+    // Bottom account section
+    Rectangle {
+        visible: !root.collapsed;
+        x: 0px;
+        y: parent.height - 100px;
+        width: parent.width;
+        height: 100px;
+        background: Theme.sidebar;
+
+        // Top divider
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: 1px;
+            background: Theme.border;
+        }
+
+        // Account row
+        HorizontalLayout {
+            visible: root.isAuthenticated;
+            x: 12px;
+            y: 12px;
+            width: parent.width - 24px;
+            height: 36px;
+            spacing: 8px;
+            alignment: center;
+
+            Path {
+                width: 20px;
+                height: 20px;
+                fill: Theme.accent;
+                commands: Icons.user;
+            }
+
+            Text {
+                vertical-alignment: center;
+                color: Theme.text;
+                text: root.username;
+                font-size: 14px;
+                font-weight: 500;
+            }
+
+            Text {
+                visible: root.isPremium;
+                vertical-alignment: center;
+                color: Theme.accent;
+                text: "Premium";
+                font-size: 11px;
+                font-weight: 600;
+            }
+        }
+
+        // Account menu / Sign in
+        Rectangle {
+            visible: root.isAuthenticated;
+            x: 12px;
+            y: 52px;
+            width: parent.width - 24px;
+            height: 36px;
+
+            SecondaryButton {
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
+                text: "Settings";
+                clicked => root.showSettings();
+            }
+        }
+
+        Rectangle {
+            visible: !root.isAuthenticated;
+            x: 12px;
+            y: 12px;
+            width: parent.width - 24px;
+            height: 76px;
+
+            VerticalLayout {
+                spacing: 8px;
+                alignment: center;
+
+                Text {
+                    color: Theme.dim;
+                    text: "Not signed in";
+                    font-size: 13px;
+                }
+
+                ActionButton {
+                    width: parent.width;
+                    height: 36px;
+                    text: "Sign in";
+                    clicked => root.signIn();
+                }
+            }
+        }
+    }
+
+    // Collapse button (visible when collapsed)
+    Rectangle {
+        visible: root.collapsed;
+        x: 4px;
+        y: 8px;
+        width: 32px;
+        height: 32px;
+
+        IconButton {
+            x: 0px;
+            y: 0px;
+            icon: Icons.expand;
+            selected: false;
+            clicked => root.toggleCollapse();
+        }
+    }
+}

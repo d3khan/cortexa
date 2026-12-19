@@ -17,7 +17,10 @@ pub async fn webhook(
     let secret = std::env::var("PAYSTACK_SECRET_KEY").unwrap_or_default();
     if secret.contains("PLACEHOLDER") || secret.is_empty() {
         tracing::warn!("Paystack webhook received but PAYSTACK_SECRET_KEY is not configured");
-        return Err(error(StatusCode::SERVICE_UNAVAILABLE, "Paystack is not configured"));
+        return Err(error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Paystack is not configured",
+        ));
     }
 
     let signature = headers
@@ -39,13 +42,20 @@ pub async fn webhook(
         return Ok(StatusCode::OK);
     }
 
-    let data = payload.get("data").ok_or_else(|| error(StatusCode::BAD_REQUEST, "Missing data"))?;
+    let data = payload
+        .get("data")
+        .ok_or_else(|| error(StatusCode::BAD_REQUEST, "Missing data"))?;
     let user_id = data
         .get("metadata")
         .and_then(|m| m.get("user_id"))
         .and_then(|v| v.as_str())
         .and_then(|id| Uuid::parse_str(id).ok())
-        .ok_or_else(|| error(StatusCode::BAD_REQUEST, "Missing or invalid metadata.user_id"))?;
+        .ok_or_else(|| {
+            error(
+                StatusCode::BAD_REQUEST,
+                "Missing or invalid metadata.user_id",
+            )
+        })?;
     let amount_kobo = data.get("amount").and_then(|v| v.as_i64()).unwrap_or(0);
     let days = match amount_kobo {
         80000 => 30,   // 800 NGN monthly
@@ -53,10 +63,15 @@ pub async fn webhook(
         _ => 30,
     };
     let expires = chrono::Utc::now() + chrono::Duration::days(days);
-    update_user_premium(&state.pool, user_id, expires).await.map_err(|e| {
-        tracing::error!("Failed to update premium after verified charge: {}", e);
-        error(StatusCode::INTERNAL_SERVER_ERROR, "Failed to update premium")
-    })?;
+    update_user_premium(&state.pool, user_id, expires)
+        .await
+        .map_err(|e| {
+            tracing::error!("Failed to update premium after verified charge: {}", e);
+            error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Failed to update premium",
+            )
+        })?;
     log_usage_event(
         &state.pool,
         Some(user_id),

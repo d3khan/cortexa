@@ -1,4 +1,4 @@
-use crate::ai::provider::{AIError, AIProvider};
+use crate::ai::provider::{AIError, AIImage, AIProvider};
 use base64::Engine;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
@@ -22,8 +22,14 @@ struct GroqMessage {
 #[derive(Serialize)]
 #[serde(untagged)]
 enum GroqContent {
-    Text { r#type: String, text: String },
-    ImageUrl { r#type: String, image_url: GroqImageUrl },
+    Text {
+        r#type: String,
+        text: String,
+    },
+    ImageUrl {
+        r#type: String,
+        image_url: GroqImageUrl,
+    },
 }
 
 #[derive(Serialize)]
@@ -65,26 +71,33 @@ impl GroqProvider {
 
 #[async_trait::async_trait]
 impl AIProvider for GroqProvider {
-    async fn chat(&self, text: &str, images: &[Vec<u8>]) -> Result<String, AIError> {
-        let model = if images.is_empty() { TEXT_MODEL } else { VISION_MODEL };
+    async fn chat(&self, text: &str, images: &[AIImage]) -> Result<String, AIError> {
+        let model = if images.is_empty() {
+            TEXT_MODEL
+        } else {
+            VISION_MODEL
+        };
         let mut content = vec![GroqContent::Text {
             r#type: "text".to_string(),
             text: text.to_string(),
         }];
 
-        for image_bytes in images {
-            let encoded = base64::engine::general_purpose::STANDARD.encode(image_bytes);
+        for image in images {
+            let encoded = base64::engine::general_purpose::STANDARD.encode(&image.bytes);
             content.push(GroqContent::ImageUrl {
                 r#type: "image_url".to_string(),
                 image_url: GroqImageUrl {
-                    url: format!("data:image/jpeg;base64,{}", encoded),
+                    url: format!("data:{};base64,{}", image.media_type, encoded),
                 },
             });
         }
 
         let request = GroqRequest {
             model: model.to_string(),
-            messages: vec![GroqMessage { role: "user".to_string(), content }],
+            messages: vec![GroqMessage {
+                role: "user".to_string(),
+                content,
+            }],
             temperature: 0.7,
         };
 
@@ -106,7 +119,10 @@ impl AIProvider for GroqProvider {
             return Err(AIError::GroqError(body));
         }
 
-        let parsed: GroqResponse = response.json().await.map_err(|e| AIError::SerializationError(e.to_string()))?;
+        let parsed: GroqResponse = response
+            .json()
+            .await
+            .map_err(|e| AIError::SerializationError(e.to_string()))?;
         parsed
             .choices
             .into_iter()

@@ -1,0 +1,134 @@
+import { Theme } from "../components/Theme.slint";
+import { Icons, ActionButton } from "../components/Controls.slint";
+
+export component AppearanceTab inherits Rectangle {
+    in property <bool> isDarkMode: true;
+    in property <bool> isPremium: false;
+    callback toggleTheme;
+    callback upgradeToPremium;
+
+    VerticalLayout {
+        spacing: 24px;
+        alignment: start;
+
+        Text {
+            color: Theme.text;
+            text: "Appearance";
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        // Theme toggle
+        HorizontalLayout {
+            spacing: 16px;
+            alignment: center;
+
+            Path {
+                width: 24px;
+                height: 24px;
+                fill: Theme.accent;
+                commands: root.isDarkMode ? Icons.moon : Icons.sun;
+            }
+
+            VerticalLayout {
+                spacing: 4px;
+                alignment: start;
+
+                Text {
+                    color: Theme.text;
+                    text: root.isDarkMode ? "Dark Mode" : "Light Mode";
+                    font-size: 15px;
+                    font-weight: 500;
+                }
+
+                Text {
+                    color: Theme.dim;
+                    text: root.isDarkMode ? "Dark theme for comfortable viewing" : "Light theme for bright environments";
+                    font-size: 13px;
+                }
+            }
+
+            TouchArea {
+                width: 60px;
+                height: 32px;
+                clicked => root.toggleTheme();
+
+                Rectangle {
+                    x: 0px;
+                    y: 4px;
+                    width: 52px;
+                    height: 24px;
+                    background: root.isDarkMode ? Theme.accent : Theme.border;
+                    border-radius: 12px;
+                }
+
+                Rectangle {
+                    x: root.isDarkMode ? 28px : 4px;
+                    y: 6px;
+                    width: 20px;
+                    height: 20px;
+                    background: #FFFFFF;
+                    border-radius: 10px;
+                }
+            }
+        }
+
+        // Upgrade section
+        Rectangle {
+            visible: !root.isPremium;
+            width: parent.width;
+            height: 120px;
+            background: Theme.accent.with-alpha(10%);
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.accent.with-alpha(30%);
+
+            VerticalLayout {
+                x: 16px;
+                y: 16px;
+                width: parent.width - 32px;
+                spacing: 12px;
+                alignment: start;
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: center;
+
+                    Path {
+                        width: 24px;
+                        height: 24px;
+                        fill: Theme.accent;
+                        commands: Icons.bell;
+                    }
+
+                    Text {
+                        color: Theme.text;
+                        text: "Upgrade to Premium";
+                        font-size: 15px;
+                        font-weight: 600;
+                    }
+                }
+
+                Text {
+                    color: Theme.dim;
+                    text: "Unlimited image uploads, priority access, and more.";
+                    font-size: 13px;
+                }
+
+                ActionButton {
+                    width: 160px;
+                    height: 36px;
+                    text: "Upgrade Now";
+                    clicked => root.upgradeToPremium();
+                }
+            }
+        }
+
+        Text {
+            visible: root.isPremium;
+            color: Theme.accent;
+            text: "Premium Active — Thank you for your support!";
+            font-size: 13px;
+        }
+    }
+}

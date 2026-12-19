@@ -1,0 +1,218 @@
+import { Theme } from "./components/Theme.slint";
+import { Icons } from "./components/Controls.slint";
+import { Message } from "./components/Types.slint";
+import { ListView } from "std-widgets.slint";
+
+export component ChatBubble inherits Rectangle {
+    in property <Message> message: { role: "assistant", text: "", created_at: "", attachment_name: "", attachment_type: "" };
+
+    property <bool> isUser: root.message.role == "user";
+
+    col := VerticalLayout {
+        y: 8px;
+        width: parent.width;
+        spacing: 4px;
+        alignment: root.isUser ? end : start;
+
+        // Attachment chip
+        Rectangle {
+            visible: root.message.attachment_name != "";
+            width: 220px;
+            height: 40px;
+            background: Theme.input;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            HorizontalLayout {
+                x: 8px;
+                y: 0px;
+                width: parent.width - 16px;
+                height: parent.height;
+                spacing: 8px;
+                alignment: center;
+
+                Path {
+                    width: 20px;
+                    height: 20px;
+                    fill: Theme.accent;
+                    commands: Icons.paperclip;
+                }
+
+                Text {
+                    color: Theme.text;
+                    text: root.message.attachment_name;
+                    font-size: 13px;
+                    overflow: TextOverflow.elide;
+                    max-lines: 1;
+                }
+            }
+        }
+
+        contentColumn := VerticalLayout {
+            spacing: 0px;
+            alignment: root.isUser ? end : start;
+
+            Text {
+                width: parent.width;
+                color: Theme.text;
+                text: root.message.text;
+                font-size: 15px;
+                wrap: word-wrap;
+                horizontal-alignment: root.isUser ? right : left;
+            }
+        }
+
+        // Timestamp
+        Text {
+            width: parent.width;
+            color: Theme.dim;
+            text: root.message.created_at;
+            font-size: 11px;
+            horizontal-alignment: root.isUser ? right : left;
+        }
+    }
+
+    height: col.preferred-height + 16px;
+    background: transparent;
+}
+
+export component EmptyState inherits Rectangle {
+    in property <string> username: "Guest";
+
+    background: Theme.background;
+
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        spacing: 24px;
+        alignment: center;
+
+        Path {
+            width: 80px;
+            height: 80px;
+            fill: Theme.accent.with-alpha(30%);
+            commands: Icons.brain;
+        }
+
+        VerticalLayout {
+            spacing: 8px;
+            alignment: center;
+
+            Text {
+                color: Theme.text;
+                text: "Welcome" + (root.username != "Guest" ? ", " + root.username : "") + "!";
+                font-size: 24px;
+                font-weight: 600;
+            }
+
+            Text {
+                color: Theme.dim;
+                text: "Start a new conversation or select one from the sidebar";
+                font-size: 15px;
+            }
+        }
+    }
+}
+
+export component ChatArea inherits Rectangle {
+    in property <[Message]> messages: [];
+
+    changed messages => {
+        if (root.messages.length > 0) {
+            msgList.ensure-row-visible(root.messages.length - 1, ScrollBehavior.instant);
+        }
+    }
+    in property <bool> isDarkMode: true;
+    in property <string> username: "Guest";
+    in property <bool> showEmptyState: true;
+    in property <bool> isLoading: false;
+
+    background: Theme.background;
+
+    // ListView for messages
+    msgList := ListView {
+        visible: root.messages.length > 0;
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+
+        for msg in root.messages : ChatBubble {
+            width: parent.width;
+            message: msg;
+        }
+    }
+
+    // Pending assistant indicator
+    Rectangle {
+        visible: root.isLoading;
+        x: 12px;
+        y: parent.height - 72px;
+        width: parent.width - 24px;
+        height: 60px;
+        background: transparent;
+
+        HorizontalLayout {
+            x: 12px;
+            y: 0px;
+            width: parent.width * 0.85;
+            height: parent.height;
+            spacing: 8px;
+            alignment: start;
+
+            Rectangle {
+                width: 40px;
+                height: 32px;
+                background: Theme.user_bubble;
+                border-radius: 8px;
+
+                // Static dots
+                HorizontalLayout {
+                    x: 8px;
+                    y: 13px;
+                    width: 24px;
+                    height: 6px;
+                    spacing: 3px;
+                    alignment: center;
+
+                    Rectangle {
+                        width: 6px;
+                        height: 6px;
+                        background: Theme.accent;
+                        border-radius: 3px;
+                    }
+                    Rectangle {
+                        width: 6px;
+                        height: 6px;
+                        background: Theme.accent;
+                        border-radius: 3px;
+                    }
+                    Rectangle {
+                        width: 6px;
+                        height: 6px;
+                        background: Theme.accent;
+                        border-radius: 3px;
+                    }
+                }
+            }
+
+            Text {
+                vertical-alignment: center;
+                color: Theme.dim;
+                text: "Cortexa is thinking...";
+                font-size: 14px;
+            }
+        }
+    }
+
+    // Empty state
+    EmptyState {
+        visible: root.showEmptyState && root.messages.length == 0;
+        width: parent.width;
+        height: parent.height;
+        username: root.username;
+    }
+}

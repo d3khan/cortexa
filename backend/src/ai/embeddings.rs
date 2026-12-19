@@ -4,11 +4,11 @@ use thiserror::Error;
 #[derive(Error, Debug)]
 pub enum EmbeddingError {
     #[error("Neon AI Gateway error: {0}")]
-    GatewayError(String),
+    Gateway(String),
     #[error("Request error: {0}")]
-    RequestError(String),
+    Request(String),
     #[error("Serialization error: {0}")]
-    SerializationError(String),
+    Serialization(String),
 }
 
 #[async_trait]
@@ -40,7 +40,11 @@ struct EmbeddingData {
 
 impl NeonAIGatewayEmbeddingProvider {
     pub fn new(endpoint: String, api_key: String) -> Self {
-        Self { client: reqwest::Client::new(), endpoint, api_key }
+        Self {
+            client: reqwest::Client::new(),
+            endpoint,
+            api_key,
+        }
     }
 }
 
@@ -48,7 +52,9 @@ impl NeonAIGatewayEmbeddingProvider {
 impl EmbeddingProvider for NeonAIGatewayEmbeddingProvider {
     async fn embed(&self, text: &str) -> Result<Vec<f32>, EmbeddingError> {
         if self.api_key.is_empty() {
-            return Err(EmbeddingError::GatewayError("NEON_AI_GATEWAY_API_KEY is not configured".to_string()));
+            return Err(EmbeddingError::Gateway(
+                "NEON_AI_GATEWAY_API_KEY is not configured".to_string(),
+            ));
         }
         let request = EmbeddingRequest {
             input: text.to_string(),
@@ -61,17 +67,20 @@ impl EmbeddingProvider for NeonAIGatewayEmbeddingProvider {
             .json(&request)
             .send()
             .await
-            .map_err(|e| EmbeddingError::RequestError(e.to_string()))?;
+            .map_err(|e| EmbeddingError::Request(e.to_string()))?;
         if !response.status().is_success() {
             let body = response.text().await.unwrap_or_default();
-            return Err(EmbeddingError::GatewayError(body));
+            return Err(EmbeddingError::Gateway(body));
         }
-        let parsed: EmbeddingResponse = response.json().await.map_err(|e| EmbeddingError::SerializationError(e.to_string()))?;
+        let parsed: EmbeddingResponse = response
+            .json()
+            .await
+            .map_err(|e| EmbeddingError::Serialization(e.to_string()))?;
         parsed
             .data
             .into_iter()
             .next()
             .map(|d| d.embedding)
-            .ok_or_else(|| EmbeddingError::GatewayError("No embedding returned".to_string()))
+            .ok_or_else(|| EmbeddingError::Gateway("No embedding returned".to_string()))
     }
 }

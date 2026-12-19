@@ -15,17 +15,31 @@ pub struct S3Storage {
 }
 
 impl S3Storage {
-    pub async fn new(endpoint: &str, region: &str, access_key: &str, secret_key: &str, bucket: &str) -> Result<Self, StorageError> {
+    pub async fn new(
+        endpoint: &str,
+        region: &str,
+        access_key: &str,
+        secret_key: &str,
+        bucket: &str,
+    ) -> Result<Self, StorageError> {
         let creds = Credentials::new(access_key, secret_key, None, None, "manual");
         let config = s3::config::Builder::new()
             .region(Region::new(region.to_string()))
             .endpoint_url(endpoint)
             .credentials_provider(creds)
             .build();
-        Ok(Self { client: s3::Client::from_conf(config), bucket: bucket.to_string() })
+        Ok(Self {
+            client: s3::Client::from_conf(config),
+            bucket: bucket.to_string(),
+        })
     }
 
-    pub async fn upload(&self, key: &str, data: &[u8], content_type: &str) -> Result<(), StorageError> {
+    pub async fn upload(
+        &self,
+        key: &str,
+        data: &[u8],
+        content_type: &str,
+    ) -> Result<(), StorageError> {
         self.client
             .put_object()
             .bucket(&self.bucket)

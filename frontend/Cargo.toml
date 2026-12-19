@@ -4,16 +4,18 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-slint = "1.5"
+slint = { version = "1.19.1" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-reqwest = { version = "0.11", features = ["json", "multipart"] }
+reqwest = { version = "0.11", features = ["json", "multipart", "rustls-tls"] }
 tokio = { version = "1.0", features = ["full"] }
 rfd = { version = "0.13", features = ["tokio"] }
-uuid = { version = "1.0", features = ["v4"] }
+uuid = { version = "1.0", features = ["v4", "serde"] }
 dirs = "5"
 opener = "0.7"
 tracing = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+mime_guess = "2.0"
 
 [build-dependencies]
-slint-build = "1.5"
+slint-build = "1.19.1"

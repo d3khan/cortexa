@@ -21,24 +21,39 @@ pub async fn guest_session(
 
     let device_id = payload.device_id.trim();
     if device_id.is_empty() || device_id.len() > 200 {
-        return Err(error(StatusCode::BAD_REQUEST, "device_id is required and must be under 200 characters"));
+        return Err(error(
+            StatusCode::BAD_REQUEST,
+            "device_id is required and must be under 200 characters",
+        ));
     }
 
-    let guest_id = upsert_guest_session(&state.pool, device_id).await.map_err(|e| {
-        tracing::error!("Failed to create guest session: {}", e);
-        error(StatusCode::INTERNAL_SERVER_ERROR, "Failed to create guest session")
-    })?;
+    let guest_id = upsert_guest_session(&state.pool, device_id)
+        .await
+        .map_err(|e| {
+            tracing::error!("Failed to create guest session: {}", e);
+            error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Failed to create guest session",
+            )
+        })?;
 
-    log_usage_event(&state.pool, None, Some(guest_id), "guest_session", None).await.map_err(|e| {
-        tracing::error!("Failed to log guest session: {}", e);
-        error(StatusCode::INTERNAL_SERVER_ERROR, "Failed to log guest session")
-    })?;
+    log_usage_event(&state.pool, None, Some(guest_id), "guest_session", None)
+        .await
+        .map_err(|e| {
+            tracing::error!("Failed to log guest session: {}", e);
+            error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Failed to log guest session",
+            )
+        })?;
 
     let token = create_guest_token(guest_id, device_id, &state.jwt_secret).map_err(|e| {
         tracing::error!("Guest token creation failed: {}", e);
         error(StatusCode::INTERNAL_SERVER_ERROR, "Token creation failed")
     })?;
 
-    Ok(Json(GuestSessionResponse { token, guest_id: guest_id.to_string() }))
+    Ok(Json(GuestSessionResponse {
+        token,
+        guest_id: guest_id.to_string(),
+    }))
 }
-

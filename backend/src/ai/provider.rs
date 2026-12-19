@@ -13,7 +13,13 @@ pub enum AIError {
     RateLimited,
 }
 
+#[derive(Clone)]
+pub struct AIImage {
+    pub bytes: Vec<u8>,
+    pub media_type: String,
+}
+
 #[async_trait]
 pub trait AIProvider: Send + Sync {
-    async fn chat(&self, text: &str, images: &[Vec<u8>]) -> Result<String, AIError>;
+    async fn chat(&self, text: &str, images: &[AIImage]) -> Result<String, AIError>;
 }

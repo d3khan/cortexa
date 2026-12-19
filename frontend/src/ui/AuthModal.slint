@@ -1,0 +1,240 @@
+import { Theme } from "./components/Theme.slint";
+import { Icons, ActionButton, LinkButton } from "./components/Controls.slint";
+import { FormField } from "./components/FormField.slint";
+
+export component AuthModal inherits Rectangle {
+    in property <bool> isDarkMode: true;
+    in property <string> currentView: "login"; // "login" or "register"
+    callback close;
+    callback login(string, string); // email_or_username, password
+    callback register(string, string, string, string); // email, username, password, confirm_password
+    callback toggleView(string);
+
+    property <string> loginEmailOrUsername: "";
+    property <string> loginPassword: "";
+    property <string> registerEmail: "";
+    property <string> registerUsername: "";
+    property <string> registerPassword: "";
+    property <string> registerConfirmPassword: "";
+    property <string> loginError: "";
+    property <string> registerError: "";
+    property <bool> loginLoading: false;
+    property <bool> registerLoading: false;
+
+    background: #00000099;
+
+    Rectangle {
+        visible: root.visible;
+        x: (parent.width - 420px) / 2;
+        y: (parent.height - 540px) / 2;
+        width: 420px;
+        height: 540px;
+        background: Theme.card;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        // Header
+        VerticalLayout {
+            x: 32px;
+            y: 24px;
+            width: parent.width - 64px;
+            spacing: 8px;
+            alignment: start;
+
+            Text {
+                color: Theme.text;
+                text: root.currentView == "login" ? "Sign In" : "Create Account";
+                font-size: 24px;
+                font-weight: 700;
+            }
+
+            Text {
+                color: Theme.dim;
+                text: root.currentView == "login" ? "Welcome back to Cortexa" : "Join Cortexa today";
+                font-size: 14px;
+            }
+        }
+
+        // Close button
+        TouchArea {
+            x: parent.width - 40px;
+            y: 16px;
+            width: 32px;
+            height: 32px;
+            clicked => root.close();
+
+            Path {
+                x: 8px;
+                y: 8px;
+                width: 16px;
+                height: 16px;
+                fill: Theme.dim;
+                commands: Icons.close;
+            }
+        }
+
+        // Login form
+        Rectangle {
+            visible: root.currentView == "login";
+            x: 32px;
+            y: 96px;
+            width: parent.width - 64px;
+            height: parent.height - 96px - 24px;
+
+            VerticalLayout {
+                spacing: 16px;
+                alignment: start;
+
+                FormField {
+                    label: "Email or Username";
+                    placeholder: "Enter your email or username";
+                    required: true;
+                    text <=> root.loginEmailOrUsername;
+                    error: root.loginError;
+                    accepted(text) => {
+                        if (root.loginPassword != "") {
+                            root.login(root.loginEmailOrUsername, root.loginPassword);
+                        }
+                    }
+                }
+
+                FormField {
+                    label: "Password";
+                    placeholder: "Enter your password";
+                    password: true;
+                    required: true;
+                    text <=> root.loginPassword;
+                    error: "";
+                    accepted(text) => {
+                        if (root.loginEmailOrUsername != "") {
+                            root.login(root.loginEmailOrUsername, root.loginPassword);
+                        }
+                    }
+                }
+
+                ActionButton {
+                    width: parent.width;
+                    height: 44px;
+                    text: "Sign In";
+                    loading: root.loginLoading;
+                    enabled: root.loginEmailOrUsername != "" && root.loginPassword != "";
+                    clicked => {
+                        if (root.loginEmailOrUsername != "" && root.loginPassword != "") {
+                            root.login(root.loginEmailOrUsername, root.loginPassword);
+                        }
+                    }
+                }
+
+                // Switch to register
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: center;
+
+                    Text {
+                        color: Theme.dim;
+                        text: "Don't have an account?";
+                        font-size: 13px;
+                    }
+
+                    LinkButton {
+                        text: "Sign up";
+                        clicked => {
+                            root.loginPassword = "";
+                            root.loginError = "";
+                            root.toggleView("register");
+                        }
+                    }
+                }
+            }
+        }
+
+        // Register form
+        Rectangle {
+            visible: root.currentView == "register";
+            x: 32px;
+            y: 96px;
+            width: parent.width - 64px;
+            height: parent.height - 96px - 24px;
+
+            VerticalLayout {
+                spacing: 12px;
+                alignment: start;
+
+                FormField {
+                    label: "Email Address";
+                    placeholder: "you@example.com";
+                    required: true;
+                    text <=> root.registerEmail;
+                    error: root.registerError;
+                }
+
+                FormField {
+                    label: "Username";
+                    placeholder: "Choose a username";
+                    required: true;
+                    text <=> root.registerUsername;
+                    error: "";
+                }
+
+                FormField {
+                    label: "Password";
+                    placeholder: "At least 8 characters";
+                    password: true;
+                    required: true;
+                    text <=> root.registerPassword;
+                    error: root.registerPassword != "" && root.registerPassword.character-count < 8 ? "At least 8 characters" : "";
+                }
+
+                FormField {
+                    label: "Confirm Password";
+                    placeholder: "Re-enter password";
+                    password: true;
+                    required: true;
+                    text <=> root.registerConfirmPassword;
+                    error: root.registerConfirmPassword != "" && root.registerConfirmPassword != root.registerPassword ? "Passwords do not match" : "";
+                    accepted(text) => {
+                        if (root.registerEmail != "" && root.registerUsername != "" && root.registerPassword != "" && root.registerConfirmPassword == root.registerPassword) {
+                            root.register(root.registerEmail, root.registerUsername, root.registerPassword, root.registerConfirmPassword);
+                        }
+                    }
+                }
+
+                ActionButton {
+                    width: parent.width;
+                    height: 44px;
+                    text: "Create Account";
+                    loading: root.registerLoading;
+                    enabled: root.registerEmail != "" && root.registerUsername != "" && root.registerPassword.character-count >= 8 && root.registerConfirmPassword != "" && root.registerConfirmPassword == root.registerPassword;
+                    clicked => {
+                        if (root.registerEmail != "" && root.registerUsername != "" && root.registerPassword.character-count >= 8 && root.registerConfirmPassword != "" && root.registerConfirmPassword == root.registerPassword) {
+                            root.register(root.registerEmail, root.registerUsername, root.registerPassword, root.registerConfirmPassword);
+                        }
+                    }
+                }
+
+                // Switch to login
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: center;
+
+                    Text {
+                        color: Theme.dim;
+                        text: "Already have an account?";
+                        font-size: 13px;
+                    }
+
+                    LinkButton {
+                        text: "Sign in";
+                        clicked => {
+                            root.registerPassword = "";
+                            root.registerConfirmPassword = "";
+                            root.registerError = "";
+                            root.toggleView("login");
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,107 @@
+import { Theme } from "../components/Theme.slint";
+import { ActionButton, SecondaryButton } from "../components/Controls.slint";
+import { FormField } from "../components/FormField.slint";
+
+export component DangerTab inherits Rectangle {
+    callback deleteAccount(string, string); // password, confirmation
+
+    property <string> deletePassword: "";
+    property <string> deleteConfirmation: "";
+    property <string> deleteError: "";
+    property <bool> deletingAccount: false;
+
+    VerticalLayout {
+        spacing: 24px;
+        alignment: start;
+
+        Text {
+            color: Theme.text;
+            text: "Danger Zone";
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        Text {
+            color: Theme.dim;
+            text: "Irreversible actions. Please read carefully before proceeding.";
+            font-size: 13px;
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: 260px;
+            background: Theme.danger.with-alpha(5%);
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.danger.with-alpha(30%);
+
+            VerticalLayout {
+                x: 20px;
+                y: 20px;
+                width: parent.width - 40px;
+                spacing: 14px;
+                alignment: start;
+
+                Text {
+                    color: Theme.danger;
+                    text: "Delete Account";
+                    font-size: 16px;
+                    font-weight: 600;
+                }
+
+                Text {
+                    color: Theme.text;
+                    text: "Permanently delete your account, all conversations, messages, and associated data. This action cannot be undone.";
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+
+                FormField {
+                    label: "Password (required)";
+                    placeholder: "Enter your password to confirm";
+                    password: true;
+                    required: true;
+                    text <=> root.deletePassword;
+                    error: root.deleteError;
+                }
+
+                FormField {
+                    label: "Type DELETE to confirm";
+                    placeholder: "DELETE";
+                    required: true;
+                    text <=> root.deleteConfirmation;
+                    error: root.deleteConfirmation != "" && root.deleteConfirmation != "DELETE" ? "Must type exactly 'DELETE'" : "";
+                }
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: end;
+
+                    SecondaryButton {
+                        text: "Cancel";
+                        clicked => {
+                            root.deletePassword = "";
+                            root.deleteConfirmation = "";
+                            root.deleteError = "";
+                        }
+                    }
+
+                    ActionButton {
+                        text: "Delete Account Permanently";
+                        loading: root.deletingAccount;
+                        base-color: Theme.danger;
+                        clicked => {
+                            if (root.deletePassword == "") {
+                                root.deleteError = "Password is required";
+                            } else if (root.deleteConfirmation != "DELETE") {
+                                root.deleteError = "Must type exactly 'DELETE'";
+                            } else {
+                                root.deleteAccount(root.deletePassword, root.deleteConfirmation);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

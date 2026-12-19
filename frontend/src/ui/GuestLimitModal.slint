@@ -1,0 +1,82 @@
+import { Theme } from "./components/Theme.slint";
+import { Icons, ActionButton, SecondaryButton } from "./components/Controls.slint";
+
+export component GuestLimitModal inherits Rectangle {
+    in property <bool> isDarkMode: true;
+    callback showAuth;
+    callback dismiss;
+
+    background: #00000099;
+
+    Rectangle {
+        visible: root.visible;
+        x: (parent.width - 400px) / 2;
+        y: (parent.height - 280px) / 2;
+        width: 400px;
+        height: 280px;
+        background: Theme.card;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        VerticalLayout {
+            x: 32px;
+            y: 32px;
+            width: parent.width - 64px;
+            spacing: 16px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: center;
+
+                Path {
+                    width: 28px;
+                    height: 28px;
+                    fill: Theme.accent;
+                    commands: Icons.bell;
+                }
+
+                Text {
+                    color: Theme.text;
+                    text: "Guest Limit Reached";
+                    font-size: 20px;
+                    font-weight: 600;
+                }
+            }
+
+            Text {
+                color: Theme.dim;
+                text: "You've sent 20 guest messages. Register to save your chat history and continue.";
+                font-size: 14px;
+                wrap: word-wrap;
+            }
+
+            Text {
+                color: Theme.dim;
+                text: "Your current conversation will be preserved if you register now.";
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: end;
+
+                SecondaryButton {
+                    width: 120px;
+                    height: 40px;
+                    text: "Continue as Guest";
+                    clicked => root.dismiss();
+                }
+
+                ActionButton {
+                    width: 160px;
+                    height: 40px;
+                    text: "Register to Continue";
+                    clicked => root.showAuth();
+                }
+            }
+        }
+    }
+}

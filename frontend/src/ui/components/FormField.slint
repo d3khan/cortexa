@@ -1,0 +1,82 @@
+import { Theme } from "./Theme.slint";
+
+export component FormField inherits Rectangle {
+    in property <string> label: "";
+    in property <string> placeholder: "";
+    in property <bool> password: false;
+    in property <bool> required: false;
+    in property <string> error: "";
+    in-out property <string> text: "";
+    callback accepted(string);
+
+    width: 320px;
+    height: root.error != "" ? 86px : 64px;
+    background: transparent;
+
+    // Label
+    Text {
+        visible: root.label != "";
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 20px;
+        color: Theme.text;
+        text: root.label + (root.required ? " *" : "");
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    // Input container
+    Rectangle {
+        x: 0px;
+        y: root.label != "" ? 24px : 0px;
+        width: parent.width;
+        height: 40px;
+        background: Theme.input;
+        border-width: 1px;
+        border-color: input.has-focus ? Theme.accent : (root.error != "" ? Theme.danger : Theme.border);
+        border-radius: 6px;
+
+        input := TextInput {
+            x: 12px;
+            y: 0px;
+            width: parent.width - 24px;
+            height: parent.height;
+            text <=> root.text;
+            color: Theme.text;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.text_on_accent;
+            font-size: 15px;
+            vertical-alignment: center;
+            input-type: root.password ? InputType.password : InputType.text;
+            accepted => {
+                root.accepted(root.text);
+            }
+        }
+
+        // Placeholder overlay
+        Text {
+            visible: root.text == "" && !input.has-focus;
+            x: 12px;
+            y: 0px;
+            width: parent.width - 24px;
+            height: parent.height;
+            vertical-alignment: center;
+            color: Theme.dim;
+            text: root.placeholder;
+            font-size: 15px;
+        }
+    }
+
+    // Error message
+    Text {
+        visible: root.error != "";
+        x: 0px;
+        y: root.label != "" ? 68px : 44px;
+        width: parent.width;
+        height: 18px;
+        color: Theme.danger;
+        text: root.error;
+        font-size: 12px;
+    }
+}

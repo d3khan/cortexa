@@ -1,7 +1,9 @@
 use crate::app_state::AppState;
 use crate::db::queries::migrate_guest_history;
 use crate::handlers::{claims, error, ApiError};
-use crate::models::{InitializePaymentResponse, MigrateGuestHistoryRequest, MigrateGuestHistoryResponse};
+use crate::models::{
+    InitializePaymentResponse, MigrateGuestHistoryRequest, MigrateGuestHistoryResponse,
+};
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::Json;
@@ -18,7 +20,10 @@ pub async fn initialize_payment(
     }
     let public_key = std::env::var("PAYSTACK_PUBLIC_KEY").unwrap_or_default();
     if public_key.contains("PLACEHOLDER") {
-        return Err(error(StatusCode::SERVICE_UNAVAILABLE, "Payments are not configured yet"));
+        return Err(error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Payments are not configured yet",
+        ));
     }
     let checkout_url = format!("https://checkout.paystack.com/{}", public_key);
     Ok(Json(InitializePaymentResponse { checkout_url }))
@@ -39,9 +44,14 @@ pub async fn migrate_guest_history_handler(
         .and_then(|id| Uuid::parse_str(id).ok())
         .ok_or_else(|| error(StatusCode::UNAUTHORIZED, "Invalid user token"))?;
 
-    let migrated = migrate_guest_history(&state.pool, user_id, payload.guest_id, &payload.messages).await.map_err(|e| {
-        tracing::error!("Guest history migration failed: {}", e);
-        error(StatusCode::INTERNAL_SERVER_ERROR, "Failed to migrate guest history")
-    })?;
+    let migrated = migrate_guest_history(&state.pool, user_id, payload.guest_id, &payload.messages)
+        .await
+        .map_err(|e| {
+            tracing::error!("Guest history migration failed: {}", e);
+            error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Failed to migrate guest history",
+            )
+        })?;
     Ok(Json(MigrateGuestHistoryResponse { migrated }))
 }

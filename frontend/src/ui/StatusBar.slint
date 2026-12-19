@@ -1,0 +1,94 @@
+import { Theme } from "./components/Theme.slint";
+import { Icons, IconButton, ActionButton } from "./components/Controls.slint";
+
+export component StatusBar inherits Rectangle {
+    in property <bool> isDarkMode: true;
+    in property <bool> isAuthenticated: false;
+    in property <bool> isPremium: false;
+    in property <string> username: "Guest";
+    in property <bool> sidebarCollapsed: false;
+    callback toggleTheme;
+    callback toggleSidebar;
+    callback primaryAction;
+
+    height: 56px;
+    background: Theme.sidebar;
+
+    // Bottom divider
+    Rectangle {
+        x: 0px;
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: Theme.border;
+    }
+
+    HorizontalLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+        alignment: start;
+
+        // Sidebar toggle
+        IconButton {
+            icon: root.sidebarCollapsed ? Icons.expand : Icons.collapse;
+            tooltip: root.sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar";
+            clicked => root.toggleSidebar();
+        }
+
+        // Product name (visible when sidebar collapsed)
+        Text {
+            visible: root.sidebarCollapsed;
+            vertical-alignment: center;
+            color: Theme.text;
+            text: "Cortexa";
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        // User info (when sidebar collapsed)
+        Text {
+            visible: root.sidebarCollapsed && root.isAuthenticated;
+            vertical-alignment: center;
+            color: Theme.text;
+            text: root.username;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        Text {
+            visible: root.sidebarCollapsed && root.isPremium;
+            vertical-alignment: center;
+            color: Theme.accent;
+            text: "Premium";
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        // Spacer to push actions to the right
+        Rectangle {
+            horizontal-stretch: 1;
+            background: transparent;
+        }
+
+        // Theme toggle
+        IconButton {
+            icon: root.isDarkMode ? Icons.moon : Icons.sun;
+            tooltip: root.isDarkMode ? "Switch to light mode" : "Switch to dark mode";
+            clicked => root.toggleTheme();
+        }
+
+        // Primary action (Sign in / Settings / Upgrade)
+        ActionButton {
+            visible: root.sidebarCollapsed;
+            width: 100px;
+            height: 36px;
+            text: root.isAuthenticated ? (root.isPremium ? "Settings" : "Upgrade") : "Sign In";
+            clicked => root.primaryAction();
+        }
+    }
+}

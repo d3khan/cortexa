@@ -1,0 +1,83 @@
+import { Theme } from "./components/Theme.slint";
+import { Icons, ActionButton, SecondaryButton } from "./components/Controls.slint";
+
+export component LimitModal inherits Rectangle {
+    in property <bool> isDarkMode: true;
+    in property <string> limitMessage: "";
+    callback initializePayment;
+    callback dismiss;
+
+    background: #00000099;
+
+    Rectangle {
+        visible: root.visible;
+        x: (parent.width - 400px) / 2;
+        y: (parent.height - 280px) / 2;
+        width: 400px;
+        height: 280px;
+        background: Theme.card;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        VerticalLayout {
+            x: 32px;
+            y: 32px;
+            width: parent.width - 64px;
+            spacing: 16px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: center;
+
+                Path {
+                    width: 28px;
+                    height: 28px;
+                    fill: Theme.accent;
+                    commands: Icons.bell;
+                }
+
+                Text {
+                    color: Theme.text;
+                    text: "Daily Limit Reached";
+                    font-size: 20px;
+                    font-weight: 600;
+                }
+            }
+
+            Text {
+                color: Theme.dim;
+                text: root.limitMessage;
+                font-size: 14px;
+                wrap: word-wrap;
+            }
+
+            Text {
+                color: Theme.dim;
+                text: "Upgrade to Premium for unlimited image uploads.";
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: end;
+
+                SecondaryButton {
+                    width: 120px;
+                    height: 40px;
+                    text: "Dismiss";
+                    clicked => root.dismiss();
+                }
+
+                ActionButton {
+                    width: 160px;
+                    height: 40px;
+                    text: "Upgrade to Premium";
+                    clicked => root.initializePayment();
+                }
+            }
+        }
+    }
+}

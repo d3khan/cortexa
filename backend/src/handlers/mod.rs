@@ -2,9 +2,11 @@ pub mod admin;
 pub mod admin_html;
 pub mod auth;
 pub mod chat;
+pub mod conversations;
 pub mod guest;
 pub mod payment;
 pub mod user;
+pub mod web;
 pub mod webhook;
 
 use crate::app_state::AppState;
@@ -32,7 +34,8 @@ pub fn bearer_token(headers: &HeaderMap) -> Option<String> {
 }
 
 pub fn claims(state: &Arc<AppState>, headers: &HeaderMap) -> Result<(Claims, String), ApiError> {
-    let token = bearer_token(headers).ok_or_else(|| error(StatusCode::UNAUTHORIZED, "Missing authorization header"))?;
+    let token = bearer_token(headers)
+        .ok_or_else(|| error(StatusCode::UNAUTHORIZED, "Missing authorization header"))?;
     let claims = validate_token(&token, &state.jwt_secret)
         .map_err(|_| error(StatusCode::UNAUTHORIZED, "Invalid or expired token"))?;
     Ok((claims, token))
@@ -47,7 +50,13 @@ pub fn ip_key(headers: &HeaderMap, addr: &ConnectInfo<SocketAddr>) -> String {
         .unwrap_or_else(|| addr.0.ip().to_string())
 }
 
-pub fn allow_ip(state: &Arc<AppState>, key: &str, max: usize, window: Duration, scope: &str) -> Result<(), ApiError> {
+pub fn allow_ip(
+    state: &Arc<AppState>,
+    key: &str,
+    max: usize,
+    window: Duration,
+    scope: &str,
+) -> Result<(), ApiError> {
     if state.rate.check(&format!("{}:{}", scope, key), max, window) {
         Ok(())
     } else {

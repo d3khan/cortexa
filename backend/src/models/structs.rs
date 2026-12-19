@@ -22,6 +22,12 @@ pub struct User {
 pub struct ChatMessage {
     pub role: String,
     pub content: String,
+    #[serde(default)]
+    pub created_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub attachment_name: Option<String>,
+    #[serde(default)]
+    pub attachment_type: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -39,6 +45,7 @@ pub struct Claims {
 pub struct AuthResponse {
     pub token: String,
     pub user_id: String,
+    pub email: String,
     pub username: String,
     pub is_premium: bool,
 }
@@ -80,7 +87,9 @@ pub struct ErrorResponse {
 
 impl ErrorResponse {
     pub fn new(message: &str) -> Self {
-        Self { error: message.to_string() }
+        Self {
+            error: message.to_string(),
+        }
     }
 }
 
@@ -123,8 +132,10 @@ pub struct AdminUserRow {
     pub email: String,
     pub username: String,
     pub is_premium: bool,
+    pub premium_expires_at: Option<DateTime<Utc>>,
     pub daily_uploads: i32,
     pub total_uploads: i32,
+    pub last_reset: chrono::NaiveDate,
     pub last_active: Option<DateTime<Utc>>,
     pub created_at: Option<DateTime<Utc>>,
 }
@@ -139,10 +150,80 @@ pub struct AdminEventRow {
     pub created_at: Option<DateTime<Utc>>,
 }
 
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+pub struct ConversationSummary {
+    pub id: Uuid,
+    pub title: String,
+    pub is_pinned: bool,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    pub message_count: i64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ConversationDetail {
+    #[serde(flatten)]
+    pub summary: ConversationSummary,
+    pub messages: Vec<ChatMessage>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ConversationInput {
+    pub title: String,
+    pub is_pinned: bool,
+    pub created_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<DateTime<Utc>>,
+    pub messages: Vec<ChatMessage>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct UserProfileResponse {
+    pub id: Uuid,
+    pub email: String,
+    pub username: String,
+    pub is_premium: bool,
+    pub premium_expires_at: Option<DateTime<Utc>>,
+    pub daily_uploads: i32,
+    pub daily_upload_limit: i32,
+    pub total_uploads: i32,
+    pub last_active: Option<DateTime<Utc>>,
+    pub created_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+pub struct AdminConversation {
+    pub id: Uuid,
+    pub title: String,
+    pub is_pinned: bool,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    pub messages: serde_json::Value,
+}
+
+#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+pub struct AdminMemoryRow {
+    pub fact: String,
+    pub category: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct AdminUserDetailResponse {
     pub user: AdminUserRow,
     pub message_count: i64,
     pub memory_count: i64,
+    pub conversations: Vec<AdminConversation>,
+    pub memories: Vec<AdminMemoryRow>,
     pub recent_events: Vec<AdminEventRow>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AdminDrilldownResponse {
+    pub metric: String,
+    pub title: String,
+    pub description: String,
+    pub total: i64,
+    pub limit: i64,
+    pub offset: i64,
+    pub items: Vec<serde_json::Value>,
 }

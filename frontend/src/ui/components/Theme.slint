@@ -1,0 +1,38 @@
+export global Theme {
+    in-out property <bool> dark: true;
+
+    // Dark theme colors
+    out property <color> dark_background: #0D0D0D;
+    out property <color> dark_sidebar: #171717;
+    out property <color> dark_card: #1F1F1F;
+    out property <color> dark_input: #2A2A2A;
+    out property <color> dark_border: #3A3A3A;
+    out property <color> dark_text: #ECECEC;
+    out property <color> dark_dim: #9B9B9B;
+    out property <color> dark_user_bubble: #2F2F2F;
+
+    // Light theme colors
+    out property <color> light_background: #FFFFFF;
+    out property <color> light_sidebar: #F7F7F8;
+    out property <color> light_card: #FFFFFF;
+    out property <color> light_input: #F4F4F4;
+    out property <color> light_border: #E3E3E3;
+    out property <color> light_text: #1A1A1A;
+    out property <color> light_dim: #6B6B6B;
+    out property <color> light_user_bubble: #F0E8D8;
+
+    // Shared colors
+    out property <color> accent: #C5A059;
+    out property <color> text_on_accent: #1A1A1A;
+    out property <color> danger: #E5484D;
+
+    // Semantic colors (resolved based on dark mode)
+    out property <color> background: root.dark ? root.dark_background : root.light_background;
+    out property <color> sidebar: root.dark ? root.dark_sidebar : root.light_sidebar;
+    out property <color> card: root.dark ? root.dark_card : root.light_card;
+    out property <color> input: root.dark ? root.dark_input : root.light_input;
+    out property <color> border: root.dark ? root.dark_border : root.light_border;
+    out property <color> text: root.dark ? root.dark_text : root.light_text;
+    out property <color> dim: root.dark ? root.dark_dim : root.light_dim;
+    out property <color> user_bubble: root.dark ? root.dark_user_bubble : root.light_user_bubble;
+}

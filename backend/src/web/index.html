@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Cortexa - AI Chat Assistant">
+    <title>Cortexa</title>
+    <link rel="stylesheet" href="./app.css">
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+</head>
+
+<body>
+    <div class="app">
+        <aside class="sidebar" id="sidebar" role="navigation" aria-label="Conversations">
+            <div class="sidebar-header">
+                <h1 class="app-title">Cortexa</h1>
+                <button class="icon-button sidebar-toggle" id="sidebarToggle" aria-label="Collapse sidebar"
+                    aria-expanded="true">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M15 18l-6-6 6-6" />
+                    </svg>
+                </button>
+            </div>
+            <button class="action-button new-chat-btn" id="newChatBtn" aria-label="New chat">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>New chat</span>
+            </button>
+            <div class="search-container">
+                <label for="conversationSearch" class="visually-hidden">Search conversations</label>
+                <input type="search" id="conversationSearch" class="search-input" placeholder="Search conversations..."
+                    aria-label="Search conversations">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="M21 21l-4.35-4.35" />
+                </svg>
+            </div>
+            <div class="conversation-list" id="conversationList" role="list" aria-label="Conversation history">
+                <div class="conversation-group" id="pinnedGroup">
+                    <div class="group-header">
+                        <span>Pinned</span>
+                    </div>
+                    <ul class="conversation-items" role="list"></ul>
+                </div>
+                <div class="conversation-group" id="todayGroup">
+                    <div class="group-header">
+                        <span>Today</span>
+                    </div>
+                    <ul class="conversation-items" role="list"></ul>
+                </div>
+                <div class="conversation-group" id="weekGroup">
+                    <div class="group-header">
+                        <span>Previous 7 days</span>
+                    </div>
+                    <ul class="conversation-items" role="list"></ul>
+                </div>
+                <div class="conversation-group" id="monthGroup">
+                    <div class="group-header">
+                        <span>Previous 30 days</span>
+                    </div>
+                    <ul class="conversation-items" role="list"></ul>
+                </div>
+                <div class="conversation-group" id="olderGroup">
+                    <div class="group-header">
+                        <span>Older</span>
+                    </div>
+                    <ul class="conversation-items" role="list"></ul>
+                </div>
+            </div>
+            <div class="sidebar-footer" id="sidebarFooter">
+                <div class="account-row" id="accountRow">
+                    <button class="account-button" id="accountBtn" aria-expanded="false" aria-haspopup="true">
+                        <span class="account-avatar" id="accountAvatar"></span>
+                        <span class="account-name" id="accountName">Guest</span>
+                        <svg class="icon chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M6 9l6 6 6-6" />
+                        </svg>
+                    </button>
+                    <div class="account-menu" id="accountMenu" role="menu" hidden>
+                        <button class="menu-item" id="signInBtn" role="menuitem">Sign in</button>
+                        <button class="menu-item" id="settingsBtn" role="menuitem" hidden>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3" />
+                                <path
+                                    d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                            </svg>
+                            Settings
+                        </button>
+                        <button class="menu-item" id="upgradeBtn" role="menuitem" hidden>Upgrade</button>
+                        <button class="menu-item danger" id="signOutBtn" role="menuitem" hidden>Sign out</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content" role="main">
+            <div class="chat-container">
+                <div class="empty-state" id="emptyState" hidden>
+                    <div class="greeting" id="greeting"></div>
+                    <p class="hint">Start a new conversation or select one from the sidebar</p>
+                </div>
+                <div class="chat-area" id="chatArea" role="log" aria-live="polite" aria-label="Conversation" hidden>
+                    <div class="messages" id="messages"></div>
+                </div>
+                <form class="composer" id="composer" aria-label="Message composer">
+                    <div class="composer-inner">
+                        <div class="composer-toolbar">
+                            <button type="button" class="icon-button attach-btn" id="attachBtn"
+                                aria-label="Attach image" disabled>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path
+                                        d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.49" />
+                                </svg>
+                            </button>
+                            <span class="memory-pill" id="memoryPill" aria-label="Memory enabled">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M6 9l6 6 6-6" />
+                                    <path d="M18 9l-6 6-6-6" />
+                                </svg>
+                                Memory on
+                            </span>
+                        </div>
+                        <div class="attachment-preview" id="attachmentPreview" hidden>
+                            <span class="attachment-name" id="attachmentName"></span>
+                            <button type="button" class="icon-button attachment-remove" id="attachmentRemove"
+                                aria-label="Remove attachment">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M18 6L6 18M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="composer-main">
+                            <label for="messageInput" class="visually-hidden">Message</label>
+                            <textarea id="messageInput" class="message-input" placeholder="Message Cortexa..." rows="1"
+                                aria-label="Message input" aria-describedby="composerHint"></textarea>
+                            <div class="composer-hint" id="composerHint">Enter to send · Shift+Enter for a new line
+                            </div>
+                        </div>
+                        <button type="submit" class="send-button" id="sendBtn" aria-label="Send message" disabled>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+
+        <div class="toast-container" id="toastContainer" aria-live="polite" aria-label="Notifications"></div>
+
+        <div class="modal-overlay" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
+            <div class="modal-card">
+                <button class="icon-button modal-close" id="authClose" aria-label="Close">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+                <h2 id="authTitle" class="modal-title">Sign in to Cortexa</h2>
+                <p class="modal-subtitle" id="authSubtitle">Enter your credentials to continue</p>
+                <form id="authForm" novalidate>
+                    <div class="form-field" id="emailField">
+                        <label for="authEmail">Email address</label>
+                        <input type="email" id="authEmail" name="email" autocomplete="email" required
+                            aria-describedby="emailError">
+                        <span class="field-error" id="emailError" aria-live="polite"></span>
+                    </div>
+                    <div class="form-field" id="usernameField" hidden>
+                        <label for="authUsername">Username</label>
+                        <input type="text" id="authUsername" name="username" autocomplete="username" required
+                            minlength="2" maxlength="40" aria-describedby="usernameError">
+                        <span class="field-error" id="usernameError" aria-live="polite"></span>
+                    </div>
+                    <div class="form-field">
+                        <label for="authPassword">Password</label>
+                        <input type="password" id="authPassword" name="password" autocomplete="current-password"
+                            required minlength="8" aria-describedby="passwordError">
+                        <span class="field-error" id="passwordError" aria-live="polite"></span>
+                    </div>
+                    <div class="form-field" id="confirmField" hidden>
+                        <label for="authConfirm">Confirm password</label>
+                        <input type="password" id="authConfirm" name="confirm" autocomplete="new-password" required
+                            minlength="8" aria-describedby="confirmError">
+                        <span class="field-error" id="confirmError" aria-live="polite"></span>
+                    </div>
+                    <button type="submit" class="action-button primary" id="authSubmit">Sign in</button>
+                </form>
+                <p class="modal-switch" id="authSwitch">
+                    <span id="switchText">Don't have an account?</span>
+                    <button type="button" class="link-button" id="switchMode">Create one</button>
+                </p>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"
+            hidden>
+            <div class="modal-card wide">
+                <button class="icon-button modal-close" id="settingsClose" aria-label="Close">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                </button>
+                <h2 id="settingsTitle" class="modal-title">Settings</h2>
+                <div class="settings-tabs" role="tablist">
+                    <button role="tab" class="tab-btn active" data-tab="account" aria-selected="true">Account</button>
+                    <button role="tab" class="tab-btn" data-tab="appearance" aria-selected="false">Appearance</button>
+                    <button role="tab" class="tab-btn danger" data-tab="danger" aria-selected="false">Danger
+                        zone</button>
+                </div>
+                <div role="tabpanel" class="tab-panel active" id="accountPanel" aria-labelledby="accountTab">
+                    <h3>Profile</h3>
+                    <form id="profileForm" novalidate>
+                        <div class="form-field">
+                            <label for="profileEmail">Email address</label>
+                            <input type="email" id="profileEmail" name="email" autocomplete="email" required
+                                aria-describedby="profileEmailError">
+                            <span class="field-error" id="profileEmailError" aria-live="polite"></span>
+                        </div>
+                        <div class="form-field">
+                            <label for="profileUsername">Username</label>
+                            <input type="text" id="profileUsername" name="username" autocomplete="username" required
+                                minlength="2" maxlength="40" aria-describedby="profileUsernameError">
+                            <span class="field-error" id="profileUsernameError" aria-live="polite"></span>
+                        </div>
+                        <div class="form-field">
+                            <label for="profileCurrentPassword">Current password</label>
+                            <input type="password" id="profileCurrentPassword" name="currentPassword"
+                                autocomplete="current-password" required aria-describedby="profileCurrentPasswordError">
+                            <span class="field-error" id="profileCurrentPasswordError" aria-live="polite"></span>
+                        </div>
+                        <button type="submit" class="action-button primary">Save changes</button>
+                    </form>
+                    <h3>Password</h3>
+                    <form id="passwordForm" novalidate>
+                        <div class="form-field">
+                            <label for="passwordCurrent">Current password</label>
+                            <input type="password" id="passwordCurrent" name="currentPassword"
+                                autocomplete="current-password" required aria-describedby="passwordCurrentError">
+                            <span class="field-error" id="passwordCurrentError" aria-live="polite"></span>
+                        </div>
+                        <div class="form-field">
+                            <label for="passwordNew">New password</label>
+                            <input type="password" id="passwordNew" name="newPassword" autocomplete="new-password"
+                                required minlength="8" aria-describedby="passwordNewError">
+                            <span class="field-error" id="passwordNewError" aria-live="polite"></span>
+                        </div>
+                        <div class="form-field">
+                            <label for="passwordConfirm">Confirm new password</label>
+                            <input type="password" id="passwordConfirm" name="confirmPassword"
+                                autocomplete="new-password" required minlength="8"
+                                aria-describedby="passwordConfirmError">
+                            <span class="field-error" id="passwordConfirmError" aria-live="polite"></span>
+                        </div>
+                        <button type="submit" class="action-button primary">Update password</button>
+                    </form>
+                </div>
+                <div role="tabpanel" class="tab-panel" id="appearancePanel" aria-labelledby="appearanceTab" hidden>
+                    <div class="form-field">
+                        <label for="themeSelect">Theme</label>
+                        <select id="themeSelect" name="theme" aria-describedby="themeHint">
+                            <option value="dark">Dark</option>
+                            <option value="light">Light</option>
+                            <option value="system">System</option>
+                        </select>
+                        <span class="field-hint" id="themeHint">Dark is default. System follows your OS
+                            preference.</span>
+                    </div>
+                </div>
+                <div role="tabpanel" class="tab-panel" id="dangerPanel" aria-labelledby="dangerTab" hidden>
+                    <div class="danger-zone">
+                        <h3>Delete account</h3>
+                        <p>This will permanently delete your account, all conversations, memories, and usage data. This
+                            action cannot be undone.</p>
+                        <form id="deleteForm" novalidate>
+                            <div class="form-field">
+                                <label for="deleteConfirm">Type <code>DELETE</code> to confirm</label>
+                                <input type="text" id="deleteConfirm" name="confirm" required autocomplete="off"
+                                    aria-describedby="deleteConfirmError">
+                                <span class="field-error" id="deleteConfirmError" aria-live="polite"></span>
+                            </div>
+                            <div class="form-field">
+                                <label for="deletePassword">Current password</label>
+                                <input type="password" id="deletePassword" name="password"
+                                    autocomplete="current-password" required aria-describedby="deletePasswordError">
+                                <span class="field-error" id="deletePasswordError" aria-live="polite"></span>
+                            </div>
+                            <button type="submit" class="action-button danger">Delete account</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="renameModal" role="dialog" aria-modal="true" aria-labelledby="renameTitle"
+            hidden>
+            <div class="modal-card">
+                <h2 id="renameTitle" class="modal-title">Rename conversation</h2>
+                <form id="renameForm" novalidate>
+                    <div class="form-field">
+                        <label for="renameInput">Title</label>
+                        <input type="text" id="renameInput" name="title" required maxlength="100"
+                            aria-describedby="renameError">
+                        <span class="field-error" id="renameError" aria-live="polite"></span>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="action-button secondary" id="renameCancel">Cancel</button>
+                        <button type="submit" class="action-button primary">Rename</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="deleteConfirmModal" role="dialog" aria-modal="true"
+            aria-labelledby="deleteConfirmTitle" hidden>
+            <div class="modal-card">
+                <h2 id="deleteConfirmTitle" class="modal-title">Delete conversation</h2>
+                <p>Are you sure you want to delete this conversation? This action cannot be undone.</p>
+                <div class="modal-actions">
+                    <button type="button" class="action-button secondary" id="deleteConvCancel">Cancel</button>
+                    <button type="button" class="action-button danger" id="deleteConvConfirm">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="./app.js"></script>
+</body>
+
+</html>

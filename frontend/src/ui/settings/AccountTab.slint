@@ -1,0 +1,161 @@
+import { Theme } from "../components/Theme.slint";
+import { ActionButton, SecondaryButton } from "../components/Controls.slint";
+import { FormField } from "../components/FormField.slint";
+
+export component AccountTab inherits Rectangle {
+    in property <string> username: "";
+    in property <string> email: "";
+    callback saveAccount(string, string, string); // current_password, new_email, new_username
+    callback changePassword(string, string, string); // current_password, new_password, confirm_password
+
+    property <string> currentPassword: "";
+    property <string> newEmail: "";
+    property <string> newUsername: "";
+    property <string> accountError: "";
+    property <string> newPassword: "";
+    property <string> confirmPassword: "";
+    property <string> passwordError: "";
+    property <bool> savingAccount: false;
+    property <bool> savingPassword: false;
+
+    VerticalLayout {
+        spacing: 14px;
+        alignment: start;
+
+        Text {
+            color: Theme.text;
+            text: "Account Settings";
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        Text {
+            color: Theme.dim;
+            text: "Changes require your current password.";
+            font-size: 13px;
+        }
+
+        FormField {
+            label: "Current Password";
+            placeholder: "Enter current password";
+            password: true;
+            required: true;
+            text <=> root.currentPassword;
+            error: "";
+        }
+
+        FormField {
+            label: "Email Address";
+            placeholder: root.email;
+            text <=> root.newEmail;
+            error: "";
+        }
+
+        FormField {
+            label: "Username";
+            placeholder: root.username;
+            text <=> root.newUsername;
+            error: "";
+        }
+
+        Text {
+            visible: root.accountError != "";
+            color: Theme.danger;
+            text: root.accountError;
+            font-size: 13px;
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: end;
+
+            SecondaryButton {
+                text: "Cancel";
+                clicked => {
+                    root.currentPassword = "";
+                    root.newEmail = "";
+                    root.newUsername = "";
+                    root.accountError = "";
+                }
+            }
+
+            ActionButton {
+                text: "Save Changes";
+                loading: root.savingAccount;
+                clicked => {
+                    if (root.currentPassword == "") {
+                        root.accountError = "Current password is required";
+                    } else if (root.newEmail == "" && root.newUsername == "") {
+                        root.accountError = "At least one field must be changed";
+                    } else {
+                        root.saveAccount(root.currentPassword, root.newEmail, root.newUsername);
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 8px;
+            background: transparent;
+        }
+
+        Text {
+            color: Theme.text;
+            text: "Change Password";
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        FormField {
+            label: "New Password";
+            placeholder: "At least 8 characters";
+            password: true;
+            required: true;
+            text <=> root.newPassword;
+            error: root.newPassword != "" && root.newPassword.character-count < 8 ? "At least 8 characters" : "";
+        }
+
+        FormField {
+            label: "Confirm New Password";
+            placeholder: "Re-enter new password";
+            password: true;
+            required: true;
+            text <=> root.confirmPassword;
+            error: root.confirmPassword != "" && root.confirmPassword != root.newPassword ? "Passwords do not match" : "";
+            accepted(text) => {
+                if (root.currentPassword != "" && root.newPassword.character-count >= 8 && root.confirmPassword == root.newPassword) {
+                    root.changePassword(root.currentPassword, root.newPassword, root.confirmPassword);
+                }
+            }
+        }
+
+        Text {
+            visible: root.passwordError != "";
+            color: Theme.danger;
+            text: root.passwordError;
+            font-size: 13px;
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: end;
+
+            ActionButton {
+                text: "Update Password";
+                loading: root.savingPassword;
+                enabled: root.currentPassword != "" && root.newPassword.character-count >= 8 && root.confirmPassword == root.newPassword;
+                clicked => {
+                    if (root.currentPassword == "") {
+                        root.passwordError = "Current password is required";
+                    } else if (root.newPassword.character-count < 8) {
+                        root.passwordError = "Password must be at least 8 characters";
+                    } else if (root.confirmPassword != root.newPassword) {
+                        root.passwordError = "Passwords do not match";
+                    } else {
+                        root.changePassword(root.currentPassword, root.newPassword, root.confirmPassword);
+                    }
+                }
+            }
+        }
+    }
+}

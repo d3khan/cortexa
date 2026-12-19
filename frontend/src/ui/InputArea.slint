@@ -1,0 +1,224 @@
+import { Theme } from "./components/Theme.slint";
+import { Icons, IconButton } from "./components/Controls.slint";
+
+export component InputArea inherits Rectangle {
+    in-out property <string> inputText: "";
+    in property <string> attachmentName: "";
+    in property <string> attachmentType: "";
+    in property <bool> guestLimitReached: false;
+    in property <bool> isLoading: false;
+    in property <bool> isDarkMode: true;
+    in property <bool> isAuthenticated: false;
+    callback sendMessage;
+    callback uploadImage;
+    callback removeAttachment;
+
+    property <bool> hasAttachment: root.attachmentName != "";
+    property <bool> canSend: (!root.inputText.is-empty || root.hasAttachment) && !root.isLoading && !root.guestLimitReached;
+
+    height: 140px;
+    background: Theme.background;
+
+    // Top divider
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 1px;
+        background: Theme.border;
+    }
+
+    // Composer area - centered with max-width 760px
+    Rectangle {
+        x: (parent.width - min(parent.width - 32px, 760px)) / 2;
+        y: 12px;
+        width: min(parent.width - 32px, 760px);
+        height: parent.height - 24px;
+        background: Theme.card;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        // Multiline input
+        composer := TextInput {
+            x: 16px;
+            y: 12px;
+            width: parent.width - 32px - (root.hasAttachment ? 216px : 0px);
+            height: 80px;
+            text <=> root.inputText;
+            color: Theme.text;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: Theme.text_on_accent;
+            font-size: 15px;
+            single-line: false;
+            wrap: word-wrap;
+            vertical-alignment: top;
+            key-pressed(event) => {
+                if (event.text == Key.Return && !event.modifiers.shift) {
+                    if (root.canSend) {
+                        root.sendMessage();
+                        accept
+                    } else {
+                        reject
+                    }
+                } else {
+                    reject
+                }
+            }
+        }
+
+        // Placeholder overlay
+        Text {
+            visible: root.inputText == "" && !composer.has-focus;
+            x: 16px;
+            y: 12px;
+            width: parent.width - 32px;
+            height: 24px;
+            color: Theme.dim;
+            text: root.guestLimitReached ? "Guest limit reached. Register to continue." : "Message Cortexa...";
+            font-size: 15px;
+        }
+
+        // Attachment chip
+        Rectangle {
+            visible: root.hasAttachment;
+            x: parent.width - 216px;
+            y: 12px;
+            width: 200px;
+            height: 40px;
+            background: Theme.input;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            HorizontalLayout {
+                x: 8px;
+                y: 0px;
+                width: parent.width - 16px - 28px;
+                height: parent.height;
+                spacing: 8px;
+                alignment: center;
+
+                Path {
+                    width: 18px;
+                    height: 18px;
+                    fill: Theme.accent;
+                    commands: Icons.paperclip;
+                }
+
+                Text {
+                    color: Theme.text;
+                    text: root.attachmentName;
+                    font-size: 13px;
+                    overflow: TextOverflow.elide;
+                    max-lines: 1;
+                }
+            }
+
+            TouchArea {
+                x: parent.width - 28px;
+                y: 8px;
+                width: 24px;
+                height: 24px;
+                clicked => root.removeAttachment();
+
+                Path {
+                    x: 4px;
+                    y: 4px;
+                    width: 16px;
+                    height: 16px;
+                    fill: Theme.dim;
+                    commands: Icons.close;
+                }
+            }
+        }
+
+        // Bottom bar with attach, hint, send
+        HorizontalLayout {
+            x: 16px;
+            y: parent.height - 52px;
+            width: parent.width - 32px;
+            height: 40px;
+            spacing: 12px;
+            alignment: start;
+
+            // Paperclip attach button
+            IconButton {
+            icon: Icons.paperclip;
+                tooltip: root.isAuthenticated ? "Attach image" : "Sign in to attach images";
+                clicked => {
+                    root.uploadImage();
+                }
+            }
+
+            // Memory pill (subtle)
+            Rectangle {
+                visible: root.isAuthenticated;
+                width: 80px;
+                height: 24px;
+                background: Theme.accent.with-alpha(10%);
+                border-radius: 12px;
+                border-width: 1px;
+                border-color: Theme.accent.with-alpha(30%);
+
+                Text {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    color: Theme.accent;
+                    text: "Memory on";
+                    font-size: 11px;
+                    font-weight: 500;
+                }
+            }
+
+            // Hint text
+            Text {
+                width: 280px;
+                height: parent.height;
+                horizontal-alignment: left;
+                vertical-alignment: center;
+                color: Theme.dim;
+                text: "Enter to send · Shift+Enter for a new line";
+                font-size: 12px;
+            }
+
+            // Spacer
+            Rectangle {
+                horizontal-stretch: 1;
+                background: transparent;
+            }
+
+            // Send button - circular accent
+            sendTouch := TouchArea {
+                width: 44px;
+                height: 44px;
+                enabled: root.canSend;
+                clicked => {
+                    if (root.canSend) {
+                        root.sendMessage();
+                    }
+                }
+
+                Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    background: root.canSend ? (sendTouch.has-hover ? Theme.accent.brighter(15%) : Theme.accent) : Theme.accent.with-alpha(40%);
+                    border-radius: 22px;
+                }
+
+                Path {
+                    x: 13px;
+                    y: 13px;
+                    width: 18px;
+                    height: 18px;
+                    fill: Theme.text_on_accent;
+                    commands: Icons.send;
+                }
+            }
+        }
+    }
+}
